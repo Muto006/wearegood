@@ -1,0 +1,167 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Hesap Grupları (Kasalar)</h1>
+            <p class="page-subtitle">Vakıf bünyesindeki fiziksel kasalar ve emanet fon hesaplarının takibi.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addAccountGroupModal">
+            <i class="bi bi-plus-circle me-2"></i>Yeni Hesap Grubu
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         ACCOUNT GROUPS GRID
+         ══════════════════════════════════════════════ -->
+    <div class="row g-4">
+        <% if (accountGroups && accountGroups.length > 0) { %>
+            <% accountGroups.forEach(function(group, index) { %>
+                <div class="col-xl-4 col-md-6">
+                    <div class="glass-card h-100 d-flex flex-column" style="animation-delay: <%= index * 0.1 %>s;">
+                        <!-- Header / Fund Type Tag -->
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <span class="badge text-uppercase py-2 px-3 
+                                <%= group.fund_type === 'zekat' ? 'bg-success' : 
+                                    group.fund_type === 'sadaka' ? 'bg-info' : 
+                                    group.fund_type === 'kurban' ? 'bg-danger' : 
+                                    group.fund_type === 'genel' ? 'bg-primary' : 'bg-secondary' %>">
+                                <i class="bi bi-tag-fill me-1"></i><%= group.fund_type %>
+                            </span>
+                            <span class="text-muted small">
+                                <i class="bi <%= group.group_type === 'fiziksel' ? 'bi-cash-coin' : 'bi-safe2' %> me-1"></i>
+                                <%= group.group_type === 'fiziksel' ? 'Fiziksel Kasa' : 'Emanet Hesabı' %>
+                            </span>
+                        </div>
+
+                        <!-- Title & Description -->
+                        <h4 class="fw-bold mb-1 text-light"><%= group.name %></h4>
+                        <p class="text-muted small mb-3 flex-grow-1"><%= group.description || 'Açıklama belirtilmemiş.' %></p>
+                        
+                        <!-- Trustee / Sorumlu -->
+                        <div class="d-flex align-items-center mb-4 p-2 bg-white-5 rounded-3">
+                            <div class="avatar-sm bg-primary-subtle text-primary rounded-circle me-2 d-flex align-items-center justify-content-center" style="width:32px; height:32px; font-size: 13px;">
+                                <i class="bi bi-person-badge"></i>
+                            </div>
+                            <div class="small">
+                                <div class="text-muted-custom lh-1">Mütevelli / Sorumlu</div>
+                                <div class="fw-semibold text-light mt-1"><%= group.trustee_name || 'Atanmamış' %></div>
+                            </div>
+                        </div>
+
+                        <hr class="border-secondary-subtle my-3">
+
+                        <!-- Cüzdanlar ve Bakiyeler -->
+                        <div class="mb-4">
+                            <div class="small text-muted-custom mb-2 fw-semibold">Cüzdan Bakiyeleri</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <% if (group.wallets && group.wallets.length > 0) { %>
+                                    <% group.wallets.forEach(function(wallet) { %>
+                                        <div class="px-3 py-2 bg-dark-custom border border-secondary rounded-3 d-flex align-items-center">
+                                            <strong class="text-primary me-2"><%= wallet.currency %>:</strong>
+                                            <span class="fw-bold text-light"><%= formatMoney(wallet.current_balance, wallet.currency) %></span>
+                                        </div>
+                                    <% }); %>
+                                <% } else { %>
+                                    <span class="text-muted small italic">Aktif cüzdan bulunamadı.</span>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <!-- Action Button -->
+                        <div class="mt-auto">
+                            <a href="/finans/hesaplar/<%= group.id %>" class="btn btn-outline-light w-100 py-2">
+                                <i class="bi bi-arrow-right-circle me-2"></i>Detay ve İşlemler
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <div class="col-12">
+                <div class="glass-card text-center py-5">
+                    <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">Kayıtlı Hesap Grubu Bulunmamaktadır</h5>
+                    <p class="text-muted">Sistemde işlem yapabilmek için öncelikle bir hesap grubu (kasa) oluşturmalısınız.</p>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD ACCOUNT GROUP MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addAccountGroupModal" tabindex="-1" aria-labelledby="addAccountGroupModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light" id="addAccountGroupModalLabel">Yeni Hesap Grubu Ekle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/finans/hesaplar" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Name -->
+                    <div class="mb-3">
+                        <label for="name" class="form-label small fw-semibold text-muted-custom">Hesap Grubu Adı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="name" name="name" required placeholder="Örn: Merkez Zekat Kasası, Albaraka Emanet">
+                    </div>
+
+                    <!-- Group Type -->
+                    <div class="mb-3">
+                        <label for="group_type" class="form-label small fw-semibold text-muted-custom">Hesap Türü *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="group_type" name="group_type" required>
+                            <option value="fiziksel">Fiziksel Kasa</option>
+                            <option value="emanet">Emanet Hesabı (Banka)</option>
+                        </select>
+                    </div>
+
+                    <!-- Fund Type -->
+                    <div class="mb-3">
+                        <label for="fund_type" class="form-label small fw-semibold text-muted-custom">Fon Türü *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="fund_type" name="fund_type" required>
+                            <option value="genel">Genel Fon (Serbest)</option>
+                            <option value="zekat">Zekat Fonu</option>
+                            <option value="sadaka">Sadaka Fonu</option>
+                            <option value="kurban">Kurban Fonu</option>
+                            <option value="fitre">Fitre/Fidye Fonu</option>
+                            <option value="egitim">Eğitim/Burs Fonu</option>
+                        </select>
+                    </div>
+
+                    <!-- Trustee / Sorumlu -->
+                    <div class="mb-3">
+                        <label for="trustee_contact_id" class="form-label small fw-semibold text-muted-custom">Sorumlu / Mütevelli Cari</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="trustee_contact_id" name="trustee_contact_id">
+                            <option value="">-- Seçiniz (Opsiyonel) --</option>
+                            <% contacts.forEach(function(contact) { %>
+                                <option value="<%= contact.id %>"><%= contact.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label small fw-semibold text-muted-custom">Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="description" name="description" rows="3" placeholder="Kasa kullanım amacı veya detayları..."></textarea>
+                    </div>
+                    
+                    <div class="text-muted small">
+                        <i class="bi bi-info-circle me-1"></i> Yeni hesap grubu oluşturulduğunda otomatik olarak boş bir <strong>TRY</strong> cüzdanı açılacaktır.
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

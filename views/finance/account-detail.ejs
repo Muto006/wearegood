@@ -1,0 +1,449 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <a href="/finans/hesaplar" class="btn btn-sm btn-outline-secondary py-1 px-2">
+                    <i class="bi bi-arrow-left"></i> Geri Dön
+                </a>
+                <span class="badge text-uppercase 
+                    <%= group.fund_type === 'zekat' ? 'bg-success' : 
+                        group.fund_type === 'sadaka' ? 'bg-info' : 
+                        group.fund_type === 'kurban' ? 'bg-danger' : 
+                        group.fund_type === 'genel' ? 'bg-primary' : 'bg-secondary' %>">
+                    <%= group.fund_type %> Fonu
+                </span>
+            </div>
+            <h1><%= group.name %></h1>
+            <p class="page-subtitle mb-0"><%= group.description || 'Açıklama girilmemiş.' %></p>
+        </div>
+        
+        <div class="d-flex gap-2">
+            <button class="btn btn-success px-3" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                <i class="bi bi-cash me-2"></i>Gelir/Gider Ekle
+            </button>
+            <button class="btn btn-info text-white px-3" data-bs-toggle="modal" data-bs-target="#addTransferModal">
+                <i class="bi bi-arrow-left-right me-2"></i>Virman (Transfer)
+            </button>
+            <button class="btn btn-outline-light px-3" data-bs-toggle="modal" data-bs-target="#addWalletModal">
+                <i class="bi bi-coin me-2"></i>Döviz Cüzdanı Ekle
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- ══════════════════════════════════════════════
+             WALLETS & SUMMARY CARD
+             ══════════════════════════════════════════════ -->
+        <div class="col-lg-4">
+            <div class="glass-card h-100">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-wallet2 text-primary me-2"></i>Aktif Cüzdanlar</h5>
+                
+                <div class="d-flex flex-column gap-3">
+                    <% wallets.forEach(function(wallet) { %>
+                        <div class="p-3 bg-white-5 border border-secondary-subtle rounded-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-primary fs-5"><%= wallet.currency %> Cüzdanı</span>
+                                <span class="badge bg-secondary">Açılış: <%= formatMoney(wallet.opening_balance, wallet.currency) %></span>
+                            </div>
+                            <h3 class="fw-bold text-light mb-0 mt-2">
+                                <%= formatMoney(wallet.current_balance, wallet.currency) %>
+                            </h3>
+                        </div>
+                    <% }); %>
+                </div>
+
+                <!-- Detaylar Bilgisi -->
+                <div class="mt-4 p-3 bg-dark-custom rounded-3 border border-secondary-subtle">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Hesap Sorumlusu:</span>
+                        <span class="fw-semibold text-light small"><%= group.trustee_name || 'Atanmamış' %></span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted small">Oluşturulma Tarihi:</span>
+                        <span class="text-light small"><%= formatDate(group.created_at) %></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════
+             TRANSACTION GRAPH / QUICK KPI
+             ══════════════════════════════════════════════ -->
+        <div class="col-lg-8">
+            <div class="glass-card h-100">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-activity text-primary me-2"></i>Kasa Hareketleri İstatistiği</h5>
+                
+                <div class="row g-3">
+                    <%
+                        let totalGelir = 0;
+                        let totalGider = 0;
+                        transactions.forEach(function(t) {
+                            if (t.currency === 'TRY') {
+                                if (t.direction === 'gelir') totalGelir += t.amount;
+                                if (t.direction === 'gider') totalGider += t.amount;
+                            }
+                        });
+                    %>
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-success-subtle border border-success rounded-3 text-center">
+                            <div class="text-success small fw-semibold">Toplam Gelir (TRY)</div>
+                            <h3 class="fw-bold text-success mt-2 mb-0">₺ <%= totalGelir.toLocaleString('tr-TR', {minimumFractionDigits: 2}) %></h3>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-danger-subtle border border-danger rounded-3 text-center">
+                            <div class="text-danger small fw-semibold">Toplam Gider (TRY)</div>
+                            <h3 class="fw-bold text-danger mt-2 mb-0">₺ <%= totalGider.toLocaleString('tr-TR', {minimumFractionDigits: 2}) %></h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 text-center text-muted small p-4 bg-white-5 rounded-3">
+                    <i class="bi bi-info-circle me-1"></i> İstatistikler sadece <strong>TRY</strong> para birimindeki işlemlerin toplamını göstermektedir. Döviz bazlı hareketler aşağıdaki tabloda listelenmektedir.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         TRANSACTION HISTORY TABLE
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card">
+        <h5 class="fw-bold text-light mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Son İşlem Geçmişi</h5>
+        
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Tür</th>
+                        <th>Kategori</th>
+                        <th>Cari Kart</th>
+                        <th>Proje</th>
+                        <th class="text-end">Tutar</th>
+                        <th>Belge/Fiş</th>
+                        <th>Kullanıcı</th>
+                        <th>Açıklama</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (transactions && transactions.length > 0) { %>
+                        <% transactions.forEach(function(txn) { %>
+                            <tr>
+                                <td class="text-nowrap"><%= formatDate(txn.transaction_date) %></td>
+                                <td>
+                                    <% if (txn.direction === 'gelir') { %>
+                                        <span class="badge direction-badge-gelir">Gelir</span>
+                                    <% } else if (txn.direction === 'gider') { %>
+                                        <span class="badge direction-badge-gider">Gider</span>
+                                    <% } else if (txn.direction === 'virman_giden') { %>
+                                        <span class="badge bg-warning text-dark">Virman (Giden)</span>
+                                    <% } else if (txn.direction === 'virman_gelen') { %>
+                                        <span class="badge bg-info text-dark">Virman (Gelen)</span>
+                                    <% } %>
+                                </td>
+                                <td class="text-nowrap text-light"><%= txn.type_name || (txn.direction.startsWith('virman') ? 'Virman Transfer' : 'Diğer') %></td>
+                                <td class="text-nowrap"><%= txn.contact_name || '—' %></td>
+                                <td class="text-nowrap text-info"><%= txn.project_name || '—' %></td>
+                                <td class="text-end fw-semibold text-nowrap 
+                                    <%= txn.direction === 'gelir' || txn.direction === 'virman_gelen' ? 'text-success' : 'text-danger' %>">
+                                    <%= txn.direction === 'gelir' || txn.direction === 'virman_gelen' ? '+' : '-' %>
+                                    <%= formatMoney(txn.amount, txn.currency) %>
+                                </td>
+                                <td><%= txn.receipt_no || '—' %></td>
+                                <td class="text-muted"><%= txn.user_name || 'Sistem' %></td>
+                                <td class="text-truncate" style="max-width: 150px;" title="<%= txn.description %>">
+                                    <%= txn.description || '' %>
+                                </td>
+                                <td class="text-center">
+                                    <% if (txn.is_locked === 1) { %>
+                                        <i class="bi bi-lock-fill text-muted" data-bs-toggle="tooltip" title="Kilitli İşlem"></i>
+                                    <% } else { %>
+                                        <form action="/finans/islemler/<%= txn.id %>/iptal" method="POST" onsubmit="return confirm('Bu işlemi iptal etmek istediğinizden emin misiniz? Bakiye geri yüklenecektir.');" style="display:inline;">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">
+                                                <i class="bi bi-trash"></i> İptal
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="10" class="text-center py-4 text-muted">
+                                Bu kasaya ait henüz bir işlem kaydı bulunmamaktadır.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD WALLET MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addWalletModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Döviz Cüzdanı Ekle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/finans/hesaplar/<%= group.id %>/cuzdan" method="POST">
+                <div class="modal-body text-light">
+                    <div class="mb-3">
+                        <label for="currency" class="form-label small fw-semibold text-muted-custom">Para Birimi (Döviz Türü) *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="currency" name="currency" required>
+                            <option value="">-- Seçiniz --</option>
+                            <option value="USD">USD ($ - Amerikan Doları)</option>
+                            <option value="EUR">EUR (€ - Euro)</option>
+                            <option value="GBP">GBP (£ - İngiliz Sterlini)</option>
+                            <option value="TRY">TRY (₺ - Türk Lirası)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="opening_balance" class="form-label small fw-semibold text-muted-custom">Açılış Bakiyesi</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="opening_balance" name="opening_balance" step="0.01" min="0" value="0.00">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ADD TRANSACTION MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Gelir / Gider İşlemi Kaydet</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/finans/islemler" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Cüzdan Seçimi -->
+                    <div class="mb-3">
+                        <label for="wallet_id" class="form-label small fw-semibold text-muted-custom">Kullanılacak Cüzdan (Döviz) *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="wallet_id" name="wallet_id" required>
+                            <% wallets.forEach(function(wallet) { %>
+                                <option value="<%= wallet.id %>"><%= wallet.currency %> (Mevcut: <%= formatMoney(wallet.current_balance, wallet.currency) %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Yön (Gelir/Gider) -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted-custom">İşlem Yönü *</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="direction" id="dirGelir" value="gelir" checked>
+                                <label class="form-check-label text-success" for="dirGelir">
+                                    <i class="bi bi-plus-circle-fill me-1"></i>Gelir (Giriş)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="direction" id="dirGider" value="gider">
+                                <label class="form-check-label text-danger" for="dirGider">
+                                    <i class="bi bi-dash-circle-fill me-1"></i>Gider (Çıkış)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tutar -->
+                    <div class="mb-3">
+                        <label for="amount" class="form-label small fw-semibold text-muted-custom">Tutar *</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="amount" name="amount" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+
+                    <!-- İşlem Türü / Kategori -->
+                    <div class="mb-3">
+                        <label for="transaction_type_id" class="form-label small fw-semibold text-muted-custom">İşlem Kategorisi</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="transaction_type_id" name="transaction_type_id">
+                            <option value="">-- Kategori Seçin --</option>
+                            <% transactionTypes.forEach(function(type) { %>
+                                <option value="<%= type.id %>" data-direction="<%= type.direction %>"><%= type.name %> (<%= type.direction %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Cari Kart -->
+                    <div class="mb-3">
+                        <label for="contact_id" class="form-label small fw-semibold text-muted-custom">İlgili Cari Kart (Kişi/Kurum)</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="contact_id" name="contact_id">
+                            <option value="">-- Seçiniz --</option>
+                            <% contacts.forEach(function(c) { %>
+                                <option value="<%= c.id %>"><%= c.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Proje -->
+                    <div class="mb-3">
+                        <label for="project_id" class="form-label small fw-semibold text-muted-custom">İlgili Proje / Kampanya</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="project_id" name="project_id">
+                            <option value="">-- Seçiniz --</option>
+                            <% projects.forEach(function(p) { %>
+                                <option value="<%= p.id %>"><%= p.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Fiş No ve Tarih -->
+                    <div class="row g-2">
+                        <div class="col-6 mb-3">
+                            <label for="receipt_no" class="form-label small fw-semibold text-muted-custom">Belge / Fiş No</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="receipt_no" name="receipt_no" placeholder="Makbuz/Fatura No">
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="transaction_date" class="form-label small fw-semibold text-muted-custom">İşlem Tarihi *</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-light" id="transaction_date" name="transaction_date" required value="<%= new Date().toISOString().split('T')[0] %>">
+                        </div>
+                    </div>
+
+                    <!-- Açıklama -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label small fw-semibold text-muted-custom">Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="description" name="description" rows="2" placeholder="İşlem detay açıklaması..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ADD TRANSFER MODAL (VİRMAN)
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addTransferModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Virman Transferi Yap</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/finans/transfer" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Kaynak Cüzdan -->
+                    <div class="mb-3">
+                        <label for="source_wallet_id" class="form-label small fw-semibold text-muted-custom">Kaynak Cüzdan *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="source_wallet_id" name="source_wallet_id" required>
+                            <% wallets.forEach(function(wallet) { %>
+                                <option value="<%= wallet.id %>"><%= wallet.currency %> (Bakiye: <%= formatMoney(wallet.current_balance, wallet.currency) %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Hedef Cüzdan -->
+                    <div class="mb-3">
+                        <label for="target_wallet_id" class="form-label small fw-semibold text-muted-custom">Hedef Cüzdan *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="target_wallet_id" name="target_wallet_id" required>
+                            <option value="">-- Hedef Cüzdan Seçin --</option>
+                            <!-- Kendi cüzdanları arasında transfer desteği -->
+                            <optgroup label="Bu Hesap Grubundaki Cüzdanlar">
+                                <% wallets.forEach(function(wallet) { %>
+                                    <option value="<%= wallet.id %>"><%= group.name %> - <%= wallet.currency %></option>
+                                <% }); %>
+                            </optgroup>
+                            <!-- Diğer kasalardaki cüzdanlar -->
+                            <optgroup label="Diğer Hesap Grupları">
+                                <% otherWallets.forEach(function(wallet) { %>
+                                    <option value="<%= wallet.id %>"><%= wallet.group_name %> - <%= wallet.currency %></option>
+                                <% }); %>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <!-- Tutar -->
+                    <div class="mb-3">
+                        <label for="transfer_amount" class="form-label small fw-semibold text-muted-custom">Gönderilecek Tutar *</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="transfer_amount" name="amount" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+
+                    <!-- Döviz Kuru Dönüşümü -->
+                    <div class="mb-3">
+                        <label for="exchange_rate" class="form-label small fw-semibold text-muted-custom">Döviz Çevrim Kuru (Parite) *</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="exchange_rate" name="exchange_rate" step="0.00001" min="0.00001" value="1.00000" required>
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-info-circle"></i> Parite formülü: <code>Hedef Tutar = Kaynak Tutar * Çevrim Kuru</code>. Aynı para birimleri arası transfer için 1 olarak bırakın.
+                        </div>
+                    </div>
+
+                    <!-- İşlem Tarihi -->
+                    <div class="mb-3">
+                        <label for="transfer_date" class="form-label small fw-semibold text-muted-custom">Transfer Tarihi *</label>
+                        <input type="date" class="form-control bg-dark border-secondary text-light" id="transfer_date" name="transaction_date" required value="<%= new Date().toISOString().split('T')[0] %>">
+                    </div>
+
+                    <!-- Açıklama -->
+                    <div class="mb-3">
+                        <label for="transfer_desc" class="form-label small fw-semibold text-muted-custom">Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="transfer_desc" name="description" rows="2" placeholder="Virman nedenini açıklayın..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Gönder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal dynamic logic script for filtering transaction types based on direction -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dirGelir = document.getElementById('dirGelir');
+    const dirGider = document.getElementById('dirGider');
+    const typeSelect = document.getElementById('transaction_type_id');
+    
+    if (dirGelir && dirGider && typeSelect) {
+        const originalOptions = Array.from(typeSelect.options);
+        
+        function filterTypes() {
+            const selectedDir = dirGelir.checked ? 'gelir' : 'gider';
+            
+            // Clear current options
+            typeSelect.innerHTML = '';
+            
+            // Always append the first default option
+            typeSelect.appendChild(originalOptions[0]);
+            
+            // Filter and append
+            originalOptions.forEach(function(opt) {
+                if (opt.dataset.direction === selectedDir) {
+                    typeSelect.appendChild(opt);
+                }
+            });
+        }
+        
+        dirGelir.addEventListener('change', filterTypes);
+        dirGider.addEventListener('change', filterTypes);
+        
+        // Initial run
+        filterTypes();
+    }
+});
+</script>
+
+<%- include('../partials/footer') %>

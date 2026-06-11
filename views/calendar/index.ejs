@@ -1,0 +1,236 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<!-- FullCalendar 6.1.11 JS & CSS CDN -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Etkinlik ve Operasyon Takvimi</h1>
+            <p class="page-subtitle">Vakıf araçlarının sigorta/muayene vadeleri, lojman kontratları, görev teslim tarihleri ve özel etkinliklerin merkezi takvimi.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addEventModal">
+            <i class="bi bi-calendar-plus me-2"></i>Özel Etkinlik Ekle
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         CALENDAR CONTAINER
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card mb-4">
+        <!-- Takvim Renk Göstergeleri (Legend) -->
+        <div class="d-flex flex-wrap gap-3 mb-4 small text-light border-bottom border-secondary-subtle pb-3">
+            <span class="d-flex align-items-center gap-2">
+                <span class="d-inline-block rounded-circle" style="width: 12px; height: 12px; background: #6366f1;"></span> Özel Etkinlik / Toplantı
+            </span>
+            <span class="d-flex align-items-center gap-2">
+                <span class="d-inline-block rounded-circle" style="width: 12px; height: 12px; background: #10b981;"></span> Misafirhane Rezervasyonu
+            </span>
+            <span class="d-flex align-items-center gap-2">
+                <span class="d-inline-block rounded-circle" style="width: 12px; height: 12px; background: #06b6d4;"></span> Personel Saha Görevi
+            </span>
+            <span class="d-flex align-items-center gap-2">
+                <span class="d-inline-block rounded-circle" style="width: 12px; height: 12px; background: #ea580c;"></span> Araç Sigorta Bitişi
+            </span>
+            <span class="d-flex align-items-center gap-2">
+                <span class="d-inline-block rounded-circle" style="width: 12px; height: 12px; background: #dc2626;"></span> Araç Muayene Günü
+            </span>
+            <span class="d-flex align-items-center gap-2">
+                <span class="d-inline-block rounded-circle" style="width: 12px; height: 12px; background: #f59e0b;"></span> Lojman Kira Kontrat Sonu
+            </span>
+        </div>
+
+        <div id="calendar" class="bg-dark-custom p-3 rounded-3 border border-secondary text-light"></div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD CUSTOM CALENDAR EVENT MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addEventModal" tabindex="-1" aria-labelledby="addEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light" id="addEventModalLabel">Yeni Özel Etkinlik Ekle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/takvim/events" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Title -->
+                    <div class="mb-3">
+                        <label for="event_title" class="form-label small fw-semibold text-muted-custom">Etkinlik Başlığı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="event_title" name="title" required placeholder="Örn: Haftalık Yönetim Kurulu Toplantısı, Kermes Açılışı">
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label for="event_desc" class="form-label small fw-semibold text-muted-custom">Açıklama / Konum</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="event_desc" name="description" rows="2" placeholder="Toplantı odası, katılım şartları, detaylar..."></textarea>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Start Date -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="start_date" class="form-label small fw-semibold text-muted-custom">Başlangıç Tarihi/Saati *</label>
+                                <input type="datetime-local" class="form-control bg-dark border-secondary text-light" id="start_date" name="start_date" required>
+                            </div>
+                        </div>
+
+                        <!-- End Date -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="end_date" class="form-label small fw-semibold text-muted-custom">Bitiş Tarihi/Saati</label>
+                                <input type="datetime-local" class="form-control bg-dark border-secondary text-light" id="end_date" name="end_date">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Event Color -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="event_color" class="form-label small fw-semibold text-muted-custom">Takvim Rengi</label>
+                                <select class="form-select bg-dark border-secondary text-light" id="event_color" name="color">
+                                    <option value="#6366f1" selected>Mor (Varsayılan)</option>
+                                    <option value="#3b82f6">Mavi (Toplantı)</option>
+                                    <option value="#10b981">Yeşil (Sosyal)</option>
+                                    <option value="#f59e0b">Sarı (Önemli)</option>
+                                    <option value="#ef4444">Kırmızı (Acil)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- All Day Checkbox -->
+                        <div class="col-sm-6">
+                            <div class="mb-3 pt-4">
+                                <div class="form-check pt-2">
+                                    <input class="form-check-input" type="checkbox" id="all_day" name="all_day" value="1">
+                                    <label class="form-check-label text-light small" for="all_day">Tüm Gün Etkinliği</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- FullCalendar Initialization script -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'tr',
+            firstDay: 1, // Pazartesi başlasın
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+            },
+            buttonText: {
+                today: 'Bugün',
+                month: 'Ay',
+                week: 'Hafta',
+                day: 'Gün',
+                list: 'Gündem'
+            },
+            events: '/takvim/events', // JSON Event feed
+            eventClick: function(info) {
+                if (info.event.url) {
+                    info.jsEvent.preventDefault();
+                    window.location.href = info.event.url;
+                } else {
+                    const desc = info.event.extendedProps.description || 'Detay açıklaması yok.';
+                    const eventId = info.event.id;
+                    if (eventId && eventId.startsWith('custom_')) {
+                        const dbId = eventId.split('_')[1];
+                        if (confirm(`${info.event.title}\n\nDetay: ${desc}\n\nBu özel etkinliği silmek istiyor musunuz?`)) {
+                            const form = document.createElement('form');
+                            form.method = 'POST';
+                            form.action = `/takvim/events/${dbId}/sil`;
+                            document.body.appendChild(form);
+                            form.submit();
+                        }
+                    } else {
+                        alert(`${info.event.title}\n\nDetay: ${desc}`);
+                    }
+                }
+            },
+            themeSystem: 'standard'
+        });
+        calendar.render();
+    });
+</script>
+
+<style>
+    /* FullCalendar Dark Theme Overrides */
+    .fc {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    .fc-theme-standard td, .fc-theme-standard th {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    .fc-col-header-cell {
+        background: rgba(15, 21, 53, 0.9) !important;
+        color: #94a3b8 !important;
+        font-weight: 600;
+        padding: 10px 0 !important;
+    }
+    .fc-day {
+        background: rgba(10, 14, 39, 0.4);
+        transition: background 0.2s ease;
+    }
+    .fc-day:hover {
+        background: rgba(99, 102, 241, 0.04);
+    }
+    .fc-day-today {
+        background: rgba(99, 102, 241, 0.1) !important;
+    }
+    .fc-button-primary {
+        background: var(--accent-gradient) !important;
+        border: none !important;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+    }
+    .fc-button-primary:hover {
+        background: linear-gradient(135deg, #5558e6, #7c4ff0) !important;
+    }
+    .fc-button-primary:disabled {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: rgba(255, 255, 255, 0.4) !important;
+    }
+    .fc-event {
+        cursor: pointer;
+        padding: 2px 4px !important;
+        border-radius: 4px !important;
+        font-size: 0.8rem !important;
+        border: none !important;
+    }
+    .fc-event-title {
+        font-weight: 550 !important;
+    }
+    .fc-list-day {
+        background: rgba(15, 21, 53, 0.8) !important;
+    }
+    .fc-list-event {
+        background: transparent !important;
+    }
+    .fc-list-event:hover td {
+        background: rgba(255, 255, 255, 0.03) !important;
+    }
+</style>
+
+<%- include('../partials/footer') %>

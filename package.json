@@ -1,0 +1,21 @@
+{
+  "name": "iyilikteyiz-erp",
+  "version": "1.0.0",
+  "description": "İyilikteyiz: Uluslararası Vakıf ERP Yönetim Sistemi",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ejs": "^3.1.10",
+    "express-session": "^1.18.1",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "multer": "^1.4.5-lts.1",
+    "exceljs": "^4.4.0",
+    "archiver": "^7.0.1",
+    "nodemailer": "^6.9.16"
+  }
+}

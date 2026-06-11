@@ -1,0 +1,298 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Kurban Vekalet ve Hisse Yönetimi</h1>
+            <p class="page-subtitle">Kurban hisse bağışçı kayıtları, kesim yerleri, vekalet durumları ve teslimat takibi.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addQurbanModal">
+            <i class="bi bi-plus-circle me-2"></i>Yeni Kurban Vekaleti Ekle
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         KPI STATS CARDS
+         ══════════════════════════════════════════════ -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-sm-6">
+            <div class="kpi-card kpi-gradient-1">
+                <i class="bi bi-person-check kpi-icon"></i>
+                <div class="kpi-value"><%= stats.total_count || 0 %></div>
+                <div class="kpi-label">Toplam Vekalet Veren</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+            <div class="kpi-card kpi-gradient-2">
+                <i class="bi bi-piggy-bank kpi-icon"></i>
+                <div class="kpi-value"><%= stats.total_shares || 0 %></div>
+                <div class="kpi-label">Toplam Hisse Adedi</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+            <div class="kpi-card kpi-gradient-3">
+                <i class="bi bi-check2-circle kpi-icon"></i>
+                <div class="kpi-value"><%= stats.slaughtered_shares || 0 %></div>
+                <div class="kpi-label">Kesilen Hisse Sayısı</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-sm-6">
+            <div class="kpi-card kpi-gradient-4">
+                <i class="bi bi-truck kpi-icon"></i>
+                <div class="kpi-value"><%= stats.delivered_shares || 0 %></div>
+                <div class="kpi-label">Teslim Edilen Dağıtım</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         QURBAN RECORDS LIST
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card">
+        <h5 class="fw-bold text-light mb-3"><i class="bi bi-list-task me-2 text-primary"></i>Kurban Vekalet Kayıtları</h5>
+        
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Bağışçı / Cari</th>
+                        <th>Kurban Türü</th>
+                        <th>Hisse</th>
+                        <th>Birim / Toplam Tutar</th>
+                        <th>Ödeme Durumu</th>
+                        <th>Kesim Durumu (Vekalet)</th>
+                        <th>Dağıtım</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (records && records.length > 0) { %>
+                        <% records.forEach(function(r) { %>
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-light"><%= r.donor_name %></div>
+                                    <div class="text-muted small"><%= r.donor_phone || 'Telefon yok' %></div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-light"><%= r.animal_type || 'Belirtilmemiş' %></span>
+                                    <% if (r.project_name) { %>
+                                        <div class="text-muted small mt-1"><%= r.project_name %></div>
+                                    <% } %>
+                                </td>
+                                <td class="fw-bold text-light"><%= r.share_count %> Hisse</td>
+                                <td>
+                                    <div class="small text-muted">Birim: <%= helpers.formatMoney(r.amount_per_share, 'TRY') %></div>
+                                    <div class="fw-semibold text-success"><%= helpers.formatMoney(r.total_amount, 'TRY') %></div>
+                                </td>
+                                <td>
+                                    <span class="badge <%= r.payment_status === 'odendi' ? 'bg-success' : 'bg-warning text-dark' %>">
+                                        <%= r.payment_status === 'odendi' ? 'ÖDENDİ' : 'BEKLİYOR' %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <% if (r.slaughter_date) { %>
+                                        <div class="text-success fw-semibold"><i class="bi bi-check2 me-1"></i>Kesildi</div>
+                                        <div class="text-muted small"><%= helpers.formatDate(r.slaughter_date) %> / <%= r.slaughter_location %></div>
+                                    <% } else { %>
+                                        <div class="text-warning small"><i class="bi bi-clock me-1"></i>Kesim Bekliyor</div>
+                                        <button class="btn btn-sm btn-outline-warning mt-1 py-1 px-2 text-xs" data-bs-toggle="modal" data-bs-target="#slaughterModal<%= r.id %>">
+                                            Kesildi İşaretle
+                                        </button>
+
+                                        <!-- Slaughter Modal -->
+                                        <div class="modal fade" id="slaughterModal<%= r.id %>" tabindex="-1" aria-hidden="true" style="text-align: left;">
+                                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                                <div class="modal-content bg-dark border-secondary">
+                                                    <div class="modal-header border-secondary py-2">
+                                                        <h6 class="modal-title fw-bold text-light">Kesim Bilgisi Gir</h6>
+                                                        <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <form action="/kurban/<%= r.id %>/kesim" method="POST">
+                                                        <div class="modal-body py-3">
+                                                            <div class="mb-2">
+                                                                <label class="form-label small text-muted-custom">Kesim Tarihi *</label>
+                                                                <input type="date" class="form-control form-control-sm bg-dark border-secondary text-light" name="slaughter_date" required value="<%= new Date().toISOString().substring(0, 10) %>">
+                                                            </div>
+                                                            <div class="mb-2">
+                                                                <label class="form-label small text-muted-custom">Kesim Konumu / Ülke *</label>
+                                                                <input type="text" class="form-control form-control-sm bg-dark border-secondary text-light" name="slaughter_location" required value="<%= r.slaughter_location || 'Merkez Kesimhane' %>">
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer border-secondary py-2">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">İptal</button>
+                                                            <button type="submit" class="btn btn-success btn-sm">Kaydet</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <% if (r.is_delivered === 1) { %>
+                                        <span class="badge bg-success"><i class="bi bi-truck me-1"></i>Dağıtıldı</span>
+                                    <% } else if (r.slaughter_date) { %>
+                                        <span class="badge bg-warning text-dark mb-1"><i class="bi bi-box-seam me-1"></i>Depoda / Dağıtımda</span>
+                                        <form action="/kurban/<%= r.id %>/teslim" method="POST">
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-1 px-2 text-xs">Teslim Edildi</button>
+                                        </form>
+                                    <% } else { %>
+                                        <span class="text-muted small">-</span>
+                                    <% } %>
+                                </td>
+                                <td class="text-end">
+                                    <form action="/kurban/<%= r.id %>/sil" method="POST" onsubmit="return confirm('Bu kurban vekalet kaydını silmek istediğinize emin misiniz? (Ödeme finansal işlemlerden otomatik silinmez)')" class="d-inline">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Kaydı Sil">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-scissors text-muted" style="font-size: 3rem; display: block; margin-bottom: 12px;"></i>
+                                Kayıtlı kurban vekalet/hisse kaydı bulunmamaktadır.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD QURBAN RECORD MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addQurbanModal" tabindex="-1" aria-labelledby="addQurbanModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light" id="addQurbanModalLabel">Yeni Kurban Vekaleti Ekle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/kurban" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Donor (Contact select) -->
+                    <div class="mb-3">
+                        <label for="donor_contact_id" class="form-label small fw-semibold text-muted-custom">Kurban Vekaleti Veren Bağışçı *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="donor_contact_id" name="donor_contact_id" required>
+                            <option value="">-- Seçiniz --</option>
+                            <% donors.forEach(function(d) { %>
+                                <option value="<%= d.id %>"><%= d.name %></option>
+                            <% }); %>
+                        </select>
+                        <div class="form-text text-muted small">
+                            Seçilen cariye sistem tarafından otomatik olarak 'Bağışçı' rolü atanacaktır.
+                        </div>
+                    </div>
+
+                    <!-- Associated Project -->
+                    <div class="mb-3">
+                        <label for="project_id" class="form-label small fw-semibold text-muted-custom">İlişkili Proje / Kurban Kampanyası</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="project_id" name="project_id">
+                            <option value="">-- Seçiniz (Opsiyonel) --</option>
+                            <% projects.forEach(function(p) { %>
+                                <option value="<%= p.id %>"><%= p.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Animal Type -->
+                    <div class="mb-3">
+                        <label for="animal_type" class="form-label small fw-semibold text-muted-custom">Kurban / Hayvan Türü</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="animal_type" name="animal_type">
+                            <option value="Büyükbaş Hisse">Büyükbaş Hisse</option>
+                            <option value="Küçükbaş Koç/Koyun">Küçükbaş Koç/Koyun</option>
+                            <option value="Küçükbaş Keçi">Küçükbaş Keçi</option>
+                            <option value="Adak/Akika">Adak/Akika</option>
+                        </select>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Share Count -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="share_count" class="form-label small fw-semibold text-muted-custom">Hisse Adedi *</label>
+                                <input type="number" min="1" class="form-control bg-dark border-secondary text-light" id="share_count" name="share_count" required value="1">
+                            </div>
+                        </div>
+
+                        <!-- Amount per Share -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="amount_per_share" class="form-label small fw-semibold text-muted-custom">Hisse Bedeli (TRY) *</label>
+                                <input type="number" step="0.01" class="form-control bg-dark border-secondary text-light" id="amount_per_share" name="amount_per_share" required placeholder="0.00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Status -->
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="payment_status" class="form-label small fw-semibold text-muted-custom">Ödeme Durumu</label>
+                                <select class="form-select bg-dark border-secondary text-light" id="payment_status" name="payment_status" onchange="toggleWalletField(this.value)">
+                                    <option value="bekliyor">Bekliyor (Daha Sonra Ödenecek)</option>
+                                    <option value="odendi">Ödendi (Kasaya Hemen İşle)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Wallet (Visible if paid) -->
+                        <div class="col-sm-6 d-none" id="wallet_select_wrapper">
+                            <div class="mb-3">
+                                <label for="wallet_id" class="form-label small fw-semibold text-muted-custom">Giriş Yapılacak Cüzdan *</label>
+                                <select class="form-select bg-dark border-secondary text-light" id="wallet_id" name="wallet_id">
+                                    <option value="">-- Cüzdan Seçin --</option>
+                                    <% wallets.forEach(function(w) { %>
+                                        <option value="<%= w.id %>"><%= w.group_name %> (<%= w.currency %>) - Bakiye: <%= helpers.formatMoney(w.current_balance, w.currency) %></option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slaughter Location -->
+                    <div class="mb-3">
+                        <label for="slaughter_location" class="form-label small fw-semibold text-muted-custom">Hedef Kesim Konumu / Ülke</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="slaughter_location" name="slaughter_location" placeholder="Örn: Somali Mogadişu, Merkez Kesimhane">
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label small fw-semibold text-muted-custom">Ek Notlar / Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="notes" name="notes" rows="2" placeholder="Hissedar isimleri, özel kesim talimatları vb."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleWalletField(val) {
+        const wrapper = document.getElementById('wallet_select_wrapper');
+        const walletSelect = document.getElementById('wallet_id');
+        if (val === 'odendi') {
+            wrapper.classList.remove('d-none');
+            walletSelect.setAttribute('required', 'required');
+        } else {
+            wrapper.classList.add('d-none');
+            walletSelect.removeAttribute('required');
+            walletSelect.value = '';
+        }
+    }
+</script>
+
+<%- include('../partials/footer') %>

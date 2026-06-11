@@ -1,0 +1,178 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Finansal Analiz ve Raporlama</h1>
+            <p class="page-subtitle">Vakıf kasa hareketlerinin tarih, proje, cari kart ve departman (masraf merkezi) bazlı derinlemesine raporlanması.</p>
+        </div>
+        <!-- Export Excel button -->
+        <a href="/raporlar/export/excel?start_date=<%= filters.start_date %>&end_date=<%= filters.end_date %>&wallet_id=<%= filters.wallet_id %>&project_id=<%= filters.project_id %>&department_id=<%= filters.department_id %>&direction=<%= filters.direction %>" class="btn btn-success px-4">
+            <i class="bi bi-file-earmark-excel me-2"></i>Raporu Excel'e Aktar
+        </a>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         FILTER BAR FORM
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card mb-4">
+        <h5 class="fw-bold text-light mb-3"><i class="bi bi-funnel me-2 text-primary"></i>Rapor Filtreleme Paneli</h5>
+        
+        <form action="/raporlar" method="GET">
+            <div class="row g-3">
+                <!-- Start Date -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="start_date" class="form-label small text-muted-custom">Başlangıç Tarihi</label>
+                    <input type="date" class="form-control bg-dark border-secondary text-light" id="start_date" name="start_date" value="<%= filters.start_date %>">
+                </div>
+
+                <!-- End Date -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="end_date" class="form-label small text-muted-custom">Bitiş Tarihi</label>
+                    <input type="date" class="form-control bg-dark border-secondary text-light" id="end_date" name="end_date" value="<%= filters.end_date %>">
+                </div>
+
+                <!-- Wallet/Kasa -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="wallet_id" class="form-label small text-muted-custom">Hesap / Kasa</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="wallet_id" name="wallet_id">
+                        <option value="">-- Tüm Hesaplar --</option>
+                        <% wallets.forEach(function(w) { %>
+                            <option value="<%= w.id %>" <%= filters.wallet_id == w.id ? 'selected' : '' %>><%= w.group_name %> (<%= w.currency %>)</option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <!-- Project -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="project_id" class="form-label small text-muted-custom">İlişkili Proje</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="project_id" name="project_id">
+                        <option value="">-- Tüm Projeler --</option>
+                        <% projects.forEach(function(p) { %>
+                            <option value="<%= p.id %>" <%= filters.project_id == p.id ? 'selected' : '' %>><%= p.name %></option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <!-- Masraf Merkezi (Department) -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="department_id" class="form-label small text-muted-custom">Masraf Merkezi</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="department_id" name="department_id">
+                        <option value="">-- Tüm Birimler --</option>
+                        <% departments.forEach(function(d) { %>
+                            <option value="<%= d.id %>" <%= filters.department_id == d.id ? 'selected' : '' %>><%= d.name %></option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <!-- Direction -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="direction" class="form-label small text-muted-custom">İşlem Yönü</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="direction" name="direction">
+                        <option value="tumu" <%= filters.direction === 'tumu' ? 'selected' : '' %>>Tümü</option>
+                        <option value="gelir" <%= filters.direction === 'gelir' ? 'selected' : '' %>>Sadece Gelirler</option>
+                        <option value="gider" <%= filters.direction === 'gider' ? 'selected' : '' %>>Sadece Giderler</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-end gap-2 mt-3 pt-2 border-top border-secondary-subtle">
+                <a href="/raporlar" class="btn btn-outline-light px-4">Temizle</a>
+                <button type="submit" class="btn btn-primary px-4">Sorgula / Raporla</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         KPI STATS SUMMARY CARDS
+         ══════════════════════════════════════════════ -->
+    <div class="row g-4 mb-4">
+        <!-- Income summary -->
+        <div class="col-md-4">
+            <div class="glass-card text-center p-3 h-100 border-success-subtle">
+                <span class="text-muted-custom small d-block">Sorgulanan Toplam Gelir</span>
+                <strong class="text-success fs-3 mt-2 d-block"><%= formatMoney(stats.total_income, 'TRY') %></strong>
+            </div>
+        </div>
+        <!-- Expense summary -->
+        <div class="col-md-4">
+            <div class="glass-card text-center p-3 h-100 border-danger-subtle">
+                <span class="text-muted-custom small d-block">Sorgulanan Toplam Gider</span>
+                <strong class="text-danger fs-3 mt-2 d-block"><%= formatMoney(stats.total_expense, 'TRY') %></strong>
+            </div>
+        </div>
+        <!-- Net Balance summary -->
+        <div class="col-md-4">
+            <div class="glass-card text-center p-3 h-100">
+                <span class="text-muted-custom small d-block">Net Finansal Hacim</span>
+                <strong class="<%= stats.net_balance >= 0 ? 'text-success' : 'text-danger' %> fs-3 mt-2 d-block">
+                    <%= formatMoney(stats.net_balance, 'TRY') %>
+                </strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         TRANSACTION HISTORY GRID/TABLE
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card">
+        <h5 class="fw-bold text-light mb-3">Sorgulanan Finansal Hareketler</h5>
+        
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Kasa / Cüzdan</th>
+                        <th>Yön</th>
+                        <th>İşlem Türü</th>
+                        <th>İlişkili Cari</th>
+                        <th>İlişkili Proje</th>
+                        <th class="text-end">Tutar</th>
+                        <th>Açıklama</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (transactions && transactions.length > 0) { %>
+                        <% transactions.forEach(function(tx) { %>
+                            <tr>
+                                <td><%= formatDate(tx.transaction_date) %></td>
+                                <td>
+                                    <div class="fw-semibold text-light"><%= tx.wallet_name %></div>
+                                    <div class="text-muted small"><%= tx.wallet_currency %> cüzdanı</div>
+                                </td>
+                                <td>
+                                    <span class="badge <%= tx.direction === 'gelir' ? 'bg-success' : 'bg-danger' %> text-uppercase">
+                                        <%= tx.direction %>
+                                    </span>
+                                </td>
+                                <td><%= tx.type_name || '-' %></td>
+                                <td><%= tx.contact_name || '-' %></td>
+                                <td><%= tx.project_name || '-' %></td>
+                                <td class="text-end fw-bold <%= tx.direction === 'gelir' ? 'text-success' : 'text-danger' %>">
+                                    <%= tx.direction === 'gelir' ? '+' : '-' %> <%= formatMoney(tx.amount, tx.wallet_currency) %>
+                                </td>
+                                <td class="small text-muted" title="<%= tx.description %>">
+                                    <div class="text-truncate" style="max-width: 150px;"><%= tx.description || '-' %></div>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-info-circle me-1" style="font-size: 2rem; display: block; margin-bottom: 8px;"></i>
+                                Seçilen filtre kriterlerine uyan herhangi bir işlem kaydı bulunamadı.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<%- include('../partials/footer') %>

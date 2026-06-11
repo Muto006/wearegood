@@ -1,0 +1,155 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <a href="/burslar" class="btn btn-outline-light btn-sm py-1 px-2">
+                    <i class="bi bi-arrow-left"></i> Bursiyerler
+                </a>
+            </div>
+            <h1>Burs Tahakkuk ve Toplu Ödeme</h1>
+            <p class="page-subtitle">Aylık periyotlar halinde burs tahakkuklarının başlatılması ve kasadan toplu ödenmesi.</p>
+        </div>
+        
+        <!-- Period Selector Form -->
+        <form action="/burslar/tahakkuk" method="GET" class="d-flex align-items-center gap-2 bg-white-5 p-2 rounded-3 border border-secondary-subtle">
+            <label for="period" class="small text-light fw-medium mb-0 me-1">Dönem Seç:</label>
+            <input type="month" class="form-control form-control-sm bg-dark border-secondary text-light py-1 px-2" id="period" name="period" value="<%= period %>" onchange="this.form.submit()" style="width: 140px;">
+        </form>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         ACCRUALS BLOCK
+         ══════════════════════════════════════════════ -->
+    <% if (accruals && accruals.length > 0) { %>
+        <!-- Bulk Payment Form Wrapper -->
+        <form action="/burslar/tahakkuk/ode" method="POST" id="bulkPayForm">
+            <input type="hidden" name="period" value="<%= period %>">
+
+            <!-- Bulk Operations Bar -->
+            <div class="glass-card mb-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3 border-primary-subtle">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="form-check fs-6 text-light mb-0 ms-2">
+                        <input class="form-check-input" type="checkbox" id="selectAllAccruals" onchange="toggleSelectAll(this)">
+                        <label class="form-check-label small" for="selectAllAccruals">Tümünü Seç</label>
+                    </div>
+                    <span class="text-muted small ms-2" id="selectedCountText">0 kayıt seçildi</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Wallet selector -->
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="wallet_id" class="small text-light mb-0 fw-semibold text-nowrap">Ödeme Yapılacak Kasa:</label>
+                        <select class="form-select form-select-sm bg-dark border-secondary text-light" id="wallet_id" name="wallet_id" required style="width: 250px;">
+                            <option value="">-- Cüzdan Seçiniz --</option>
+                            <% wallets.forEach(function(w) { %>
+                                <option value="<%= w.id %>"><%= w.group_name %> (<%= w.currency %>) - Bakiye: <%= helpers.formatMoney(w.current_balance, w.currency) %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success btn-sm px-4" id="paySubmitBtn" disabled>
+                        <i class="bi bi-wallet2 me-2"></i>Seçilenleri Onayla ve Öde
+                    </button>
+                </div>
+            </div>
+
+            <!-- Accrual Table -->
+            <div class="glass-card">
+                <h5 class="fw-bold text-light mb-3"><%= period %> Dönemi Tahakkuk Listesi</h5>
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;"></th>
+                                <th>Öğrenci Adı Soyadı</th>
+                                <th>Dönem</th>
+                                <th>Tutar</th>
+                                <th>Ödeme Durumu</th>
+                                <th>Ödeme Detayları / Onaylayan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% accruals.forEach(function(a) { %>
+                                <tr>
+                                    <td>
+                                        <% if (a.status === 'bekliyor') { %>
+                                            <input class="form-check-input accrual-checkbox" type="checkbox" name="accrual_ids" value="<%= a.id %>" onchange="updateSelectedCount()">
+                                        <% } else { %>
+                                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                        <% } %>
+                                    </td>
+                                    <td class="fw-semibold text-light"><%= a.student_name %></td>
+                                    <td><%= a.period %></td>
+                                    <td class="fw-bold text-success"><%= helpers.formatMoney(a.amount, a.scholarship_currency) %></td>
+                                    <td>
+                                        <%- helpers.statusBadge(a.status) %>
+                                    </td>
+                                    <td class="small">
+                                        <% if (a.status === 'odendi') { %>
+                                            <div class="text-light"><%= a.wallet_name %> cüzdanından ödendi.</div>
+                                            <div class="text-muted text-xs">Onaylayan: <%= a.approved_by_name || 'Sistem' %> (<%= helpers.formatDate(a.paid_at) %>)</div>
+                                        <% } else { %>
+                                            <span class="text-muted">-</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </form>
+    <% } else { %>
+        <!-- Empty State with Generation Form -->
+        <div class="glass-card text-center py-5">
+            <i class="bi bi-calendar-x text-muted" style="font-size: 4rem; display: block; margin-bottom: 16px;"></i>
+            <h4 class="text-light"><%= period %> Dönemi İçin Tahakkuk Bulunmamaktadır</h4>
+            <p class="text-muted max-w-lg mx-auto mb-4">Bu aya ait burs listesini oluşturmak ve ödeme yapabilmek için öncelikle tahakkuk sürecini başlatmalısınız.</p>
+            
+            <form action="/burslar/tahakkuk/olustur" method="POST" class="d-inline-block">
+                <input type="hidden" name="period" value="<%= period %>">
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-magic me-2"></i><%= period %> Tahakkuklarını Otomatik Oluştur
+                </button>
+            </form>
+        </div>
+    <% } %>
+</main>
+
+<script>
+    function toggleSelectAll(master) {
+        const checkboxes = document.querySelectorAll('.accrual-checkbox');
+        checkboxes.forEach(c => {
+            c.checked = master.checked;
+        });
+        updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+        const selected = document.querySelectorAll('.accrual-checkbox:checked').length;
+        const total = document.querySelectorAll('.accrual-checkbox').length;
+        const selectAll = document.getElementById('selectAllAccruals');
+        const countText = document.getElementById('selectedCountText');
+        const submitBtn = document.getElementById('paySubmitBtn');
+
+        if (selectAll) {
+            selectAll.checked = (selected === total && total > 0);
+        }
+        
+        if (countText) {
+            countText.textContent = `${selected} kayıt seçildi`;
+        }
+
+        if (submitBtn) {
+            submitBtn.disabled = (selected === 0);
+        }
+    }
+</script>
+
+<%- include('../partials/footer') %>

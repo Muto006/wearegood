@@ -1,0 +1,382 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Stok ve Depo Yönetimi</h1>
+            <p class="page-subtitle">Ayni yardım depolarının envanteri, stok seviyeleri ve girdi/çıktı hareketlerinin takibi.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary px-3" data-bs-toggle="modal" data-bs-target="#addStockItemModal">
+                <i class="bi bi-box-seam me-2"></i>Yeni Stok Tanımla
+            </button>
+            <button class="btn btn-outline-light px-3" data-bs-toggle="modal" data-bs-target="#addWarehouseModal">
+                <i class="bi bi-building-add me-2"></i>Yeni Depo Ekle
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- ══════════════════════════════════════════════
+             LEFT COLUMN - INVENTORY & WAREHOUSES
+             ══════════════════════════════════════════════ -->
+        <div class="col-xl-6">
+            <!-- DEPOLAR LİSTESİ -->
+            <div class="glass-card mb-4" style="animation-delay: 0.1s;">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-building text-primary me-2"></i>Kayıtlı Depolar</h5>
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Depo Adı</th>
+                                <th>Konum / Bölge</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% warehouses.forEach(function(wh) { %>
+                                <tr>
+                                    <td class="fw-bold text-light"><%= wh.name %></td>
+                                    <td><%= wh.location || '—' %></td>
+                                    <td>
+                                        <span class="badge bg-success">Aktif</span>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- STOK ENVANTERİ -->
+            <div class="glass-card" style="animation-delay: 0.2s;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-light mb-0"><i class="bi bi-boxes text-primary me-2"></i>Stok Kalemleri (Envanter)</h5>
+                    <button class="btn btn-sm btn-success py-1 px-3" data-bs-toggle="modal" data-bs-target="#addStockMovementModal">
+                        <i class="bi bi-arrow-left-right me-1"></i>Hızlı Hareket Ekle
+                    </button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Stok Adı</th>
+                                <th>Kategori</th>
+                                <th>Bulunduğu Depo</th>
+                                <th class="text-end">Mevcut Miktar</th>
+                                <th>Birim Maliyet</th>
+                                <th class="text-center">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (stockItems && stockItems.length > 0) { %>
+                                <% stockItems.forEach(function(item) { %>
+                                    <% 
+                                        const isLow = item.quantity <= item.min_stock_level;
+                                    %>
+                                    <tr class="<%= isLow ? 'table-warning-row' : '' %>">
+                                        <td class="fw-semibold text-light text-nowrap">
+                                            <%= item.name %>
+                                            <% if (isLow) { %>
+                                                <i class="bi bi-exclamation-triangle-fill text-warning ms-1" data-bs-toggle="tooltip" title="Kritik Stok Seviyesi!"></i>
+                                            <% } %>
+                                        </td>
+                                        <td><span class="badge bg-secondary"><%= item.category || 'Genel' %></span></td>
+                                        <td><%= item.warehouse_name %></td>
+                                        <td class="text-end fw-bold <%= isLow ? 'text-warning' : 'text-light' %>">
+                                            <%= item.quantity %> <%= item.unit %>
+                                        </td>
+                                        <td><%= formatMoney(item.unit_cost, 'TRY') %></td>
+                                        <td class="text-center">
+                                            <button class="btn btn-sm btn-outline-light py-0 px-2"
+                                                    style="font-size:11px;"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#addStockMovementModal"
+                                                    data-item-id="<%= item.id %>">
+                                                <i class="bi bi-plus-minus"></i> Hareket
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">
+                                        Tanımlanmış stok kalemi bulunmamaktadır. Sağ üstten "Yeni Stok Tanımla" yapabilirsiniz.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════
+             RIGHT COLUMN - STOCK MOVEMENTS
+             ══════════════════════════════════════════════ -->
+        <div class="col-xl-6">
+            <div class="glass-card h-100" style="animation-delay: 0.15s;">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Son Stok Hareketleri</h5>
+                
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Stok Kalemi</th>
+                                <th>Hareket</th>
+                                <th class="text-end">Miktar</th>
+                                <th>İlgili Cari / Detay</th>
+                                <th>Açıklama</th>
+                                <th>Görevli</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (movements && movements.length > 0) { %>
+                                <% movements.forEach(function(mv) { %>
+                                    <tr>
+                                        <td class="text-nowrap"><%= formatDate(mv.created_at) %></td>
+                                        <td class="fw-semibold text-light text-nowrap"><%= mv.item_name %></td>
+                                        <td>
+                                            <% if (mv.movement_type === 'giris') { %>
+                                                <span class="badge bg-success-subtle text-success border border-success px-2 py-1">Giriş</span>
+                                            <% } else { %>
+                                                <span class="badge bg-danger-subtle text-danger border border-danger px-2 py-1">Çıkış</span>
+                                            <% } %>
+                                        </td>
+                                        <td class="text-end fw-bold <%= mv.movement_type === 'giris' ? 'text-success' : 'text-danger' %> text-nowrap">
+                                            <%= mv.movement_type === 'giris' ? '+' : '-' %> <%= mv.quantity %> <%= mv.unit %>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            <% if (mv.contact_name) { %>
+                                                <%= mv.contact_name %>
+                                            <% } else if (mv.need_request_id) { %>
+                                                <span class="text-info">Sosyal Yardım (Talep #<%= mv.need_request_id %>)</span>
+                                            <% } else { %>
+                                                <span class="text-muted">—</span>
+                                            <% } %>
+                                        </td>
+                                        <td class="text-truncate" style="max-width: 140px;" title="<%= mv.description %>">
+                                            <%= mv.description || '' %>
+                                        </td>
+                                        <td class="text-muted"><%= mv.user_name || 'Sistem' %></td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        Henüz herhangi bir stok girdi/çıktı hareketi kaydedilmemiştir.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD WAREHOUSE MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addWarehouseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Yeni Depo Kaydı Ekle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/sosyal/stok/depo" method="POST">
+                <div class="modal-body text-light">
+                    <div class="mb-3">
+                        <label for="w_name" class="form-label small fw-semibold text-muted-custom">Depo Adı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="w_name" name="name" required placeholder="Örn: Merkez Ayni Deposu, Gıda Ambarı">
+                    </div>
+                    <div class="mb-3">
+                        <label for="w_location" class="form-label small fw-semibold text-muted-custom">Depo Konumu / Adresi</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="w_location" name="location" placeholder="Bölge veya mahalle bilgisi">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ADD STOCK ITEM MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addStockItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Yeni Stok Kalemi Tanımla</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/sosyal/stok/kalem" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Stok Adı -->
+                    <div class="mb-3">
+                        <label for="i_name" class="form-label small fw-semibold text-muted-custom">Stok Adı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="i_name" name="name" required placeholder="Örn: Ramazan Gıda Kolisi, Kömür 25kg">
+                    </div>
+
+                    <div class="row">
+                        <!-- Kategori -->
+                        <div class="col-6 mb-3">
+                            <label for="i_category" class="form-label small fw-semibold text-muted-custom">Kategori</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="i_category" name="category" placeholder="Örn: Gıda, Yakacak, Giyim">
+                        </div>
+                        
+                        <!-- Depo Seçimi -->
+                        <div class="col-6 mb-3">
+                            <label for="i_warehouse" class="form-label small fw-semibold text-muted-custom">Konulacağı Depo *</label>
+                            <select class="form-select bg-dark border-secondary text-light" id="i_warehouse" name="warehouse_id" required>
+                                <% warehouses.forEach(function(wh) { %>
+                                    <option value="<%= wh.id %>"><%= wh.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Başlangıç Miktarı -->
+                        <div class="col-6 mb-3">
+                            <label for="i_qty" class="form-label small fw-semibold text-muted-custom">Başlangıç Stok Miktarı</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="i_qty" name="quantity" min="0" value="0">
+                        </div>
+
+                        <!-- Ölçü Birimi -->
+                        <div class="col-6 mb-3">
+                            <label for="i_unit" class="form-label small fw-semibold text-muted-custom">Ölçü Birimi</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="i_unit" name="unit" value="adet" placeholder="Örn: adet, koli, kg, ton">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Birim Maliyet -->
+                        <div class="col-6 mb-3">
+                            <label for="i_cost" class="form-label small fw-semibold text-muted-custom">Birim Alış Maliyeti (TRY)</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="i_cost" name="unit_cost" min="0" step="0.01" value="0.00">
+                        </div>
+
+                        <!-- Kritik Stok Seviyesi -->
+                        <div class="col-6 mb-3">
+                            <label for="i_min" class="form-label small fw-semibold text-muted-custom">Kritik Stok Limiti (Min)</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="i_min" name="min_stock_level" min="0" value="10">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Tanımla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ADD STOCK MOVEMENT MODAL (GİRİŞ/ÇIKIŞ)
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addStockMovementModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Stok Hareketi Kaydet</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/sosyal/stok/hareket" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Stok Seçimi -->
+                    <div class="mb-3">
+                        <label for="m_stock_item_id" class="form-label small fw-semibold text-muted-custom">Stok Kalemi *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="m_stock_item_id" name="stock_item_id" required>
+                            <option value="">-- Stok Kalemi Seçiniz --</option>
+                            <% stockItems.forEach(function(s) { %>
+                                <option value="<%= s.id %>"><%= s.name %> (Mevcut: <%= s.quantity %> <%= s.unit %> - <%= s.warehouse_name %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Hareket Yönü -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted-custom">Hareket Yönü *</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="movement_type" id="movGiris" value="giris" checked>
+                                <label class="form-check-label text-success fw-bold" for="movGiris">
+                                    <i class="bi bi-box-arrow-in-down me-1"></i>Stok Girişi (Tedarik/Hibe)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="movement_type" id="movCikis" value="cikis">
+                                <label class="form-check-label text-danger fw-bold" for="movCikis">
+                                    <i class="bi bi-box-arrow-up me-1"></i>Stok Çıkışı (Sarf/Dağıtım)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Miktar -->
+                    <div class="mb-3">
+                        <label for="m_quantity" class="form-label small fw-semibold text-muted-custom">Miktar *</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="m_quantity" name="quantity" min="1" required value="1">
+                    </div>
+
+                    <!-- Tedarikçi Cari (Giriş ise opsiyonel) -->
+                    <div class="mb-3" id="movSupplierField">
+                        <label for="m_contact_id" class="form-label small fw-semibold text-muted-custom">İlişkili Tedarikçi Cari</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="m_contact_id" name="contact_id">
+                            <option value="">-- Tedarikçi Cari Kart Seçin (Opsiyonel) --</option>
+                            <% suppliers.forEach(function(sup) { %>
+                                <option value="<%= sup.id %>"><%= sup.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Açıklama -->
+                    <div class="mb-3">
+                        <label for="m_desc" class="form-label small fw-semibold text-muted-custom">Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="m_desc" name="description" rows="2" placeholder="Giriş veya çıkış sebebi açıklaması..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal auto-bind for stock item when clicked from line row -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const moveModal = document.getElementById('addStockMovementModal');
+    const moveItemSelect = document.getElementById('m_stock_item_id');
+
+    if (moveModal && moveItemSelect) {
+        moveModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const itemId = button.getAttribute('data-item-id');
+            if (itemId) {
+                moveItemSelect.value = itemId;
+            } else {
+                moveItemSelect.value = '';
+            }
+        });
+    }
+});
+</script>
+
+<%- include('../partials/footer') %>

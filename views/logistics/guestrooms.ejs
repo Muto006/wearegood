@@ -1,0 +1,356 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Misafirhane ve Rezervasyon Paneli</h1>
+            <p class="page-subtitle">Vakıf misafirhane odalarının envanteri, yatak kapasiteleri ve oda rezervasyon günlükleri.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#addRoomModal">
+                <i class="bi bi-door-open me-2"></i>Yeni Oda Tanımla
+            </button>
+            <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addReservationModal">
+                <i class="bi bi-calendar-plus me-2"></i>Oda Rezerve Et
+            </button>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         NAVIGATION TABS
+         ══════════════════════════════════════════════ -->
+    <ul class="nav nav-tabs mb-4" id="misafirhaneTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="rooms-tab" data-bs-toggle="tab" data-bs-target="#rooms-pane" type="button" role="tab" aria-controls="rooms-pane" aria-selected="true">
+                <i class="bi bi-door-closed me-2"></i>Oda Envanteri (<%= rooms.length %>)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="reservations-tab" data-bs-toggle="tab" data-bs-target="#reservations-pane" type="button" role="tab" aria-controls="reservations-pane" aria-selected="false">
+                <i class="bi bi-calendar-check me-2"></i>Rezervasyonlar (<%= reservations.length %>)
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="misafirhaneTabsContent">
+        <!-- ── TAB 1: ODA ENVANTERİ ── -->
+        <div class="tab-pane fade show active" id="rooms-pane" role="tabpanel" aria-labelledby="rooms-tab" tabindex="0">
+            <div class="row g-4">
+                <% if (rooms && rooms.length > 0) { %>
+                    <% rooms.forEach(function(room, index) { %>
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="glass-card h-100 d-flex flex-column" style="animation-delay: <%= index * 0.05 %>s;">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h4 class="fw-bold text-light mb-0">Oda No: <%= room.room_number %></h4>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-primary-subtle text-primary py-1 px-2">
+                                            <i class="bi bi-people-fill me-1"></i><%= room.bed_capacity %> Yatak
+                                        </span>
+                                        <form action="/lojistik/misafirhane/oda/<%= room.id %>/sil" method="POST" onsubmit="return confirm('Bu odayı silmek istediğinize emin misiniz?')" class="d-inline">
+                                            <button type="submit" class="btn btn-link text-danger p-0 border-0" title="Odayı Sil">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <div class="text-muted small mb-2"><i class="bi bi-building me-1"></i><%= room.lodging_name %></div>
+
+                                <!-- Amenities list -->
+                                <div class="d-flex gap-2 mb-3 mt-2">
+                                    <span class="badge <%= room.has_bathroom ? 'bg-success' : 'bg-dark border border-secondary text-muted' %>">
+                                        <i class="bi bi-water me-1"></i>Banyo
+                                    </span>
+                                    <span class="badge <%= room.has_ac ? 'bg-success' : 'bg-dark border border-secondary text-muted' %>">
+                                        <i class="bi bi-wind me-1"></i>Klima
+                                    </span>
+                                </div>
+
+                                <% if (room.notes) { %>
+                                    <p class="text-muted text-xs mb-3 flex-grow-1"><i class="bi bi-info-circle me-1"></i><%= room.notes %></p>
+                                <% } else { %>
+                                    <div class="flex-grow-1"></div>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% }); %>
+                <% } else { %>
+                    <div class="col-12">
+                        <div class="glass-card text-center py-5">
+                            <i class="bi bi-door-closed text-muted" style="font-size: 3rem; display: block; margin-bottom: 12px;"></i>
+                            Kayıtlı misafirhane odası bulunmamaktadır.
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- ── TAB 2: REZERVASYONLAR ── -->
+        <div class="tab-pane fade" id="reservations-pane" role="tabpanel" aria-labelledby="reservations-tab" tabindex="0">
+            <div class="glass-card">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-calendar3 me-2 text-primary"></i>Rezervasyon Geçmişi</h5>
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Misafir Adı</th>
+                                <th>Oda / Misafirhane</th>
+                                <th>Giriş Tarihi</th>
+                                <th>Çıkış Tarihi</th>
+                                <th>Kalış Amacı</th>
+                                <th>Rezervasyon Durumu</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (reservations && reservations.length > 0) { %>
+                                <% reservations.forEach(function(resv) { %>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold text-light"><%= resv.guest_contact_name || resv.guest_name || 'İsimsiz Misafir' %></div>
+                                        </td>
+                                        <td>
+                                            <div class="text-light">Oda <%= resv.room_number %></div>
+                                            <div class="text-muted small"><%= resv.lodging_name %></div>
+                                        </td>
+                                        <td><%= formatDate(resv.check_in) %></td>
+                                        <td><%= formatDate(resv.check_out) %></td>
+                                        <td class="small"><%= resv.purpose || '-' %></td>
+                                        <td>
+                                            <% if (resv.status === 'aktif') { %>
+                                                <span class="badge bg-success">Konaklıyor / Aktif</span>
+                                            <% } else if (resv.status === 'tamamlandi') { %>
+                                                <span class="badge bg-secondary">Çıkış Yaptı</span>
+                                            <% } else { %>
+                                                <span class="badge bg-danger">İptal Edildi</span>
+                                            <% } %>
+                                        </td>
+                                        <td class="text-end">
+                                            <% if (resv.status === 'aktif') { %>
+                                                <!-- Check-out button -->
+                                                <form action="/lojistik/misafirhane/rezervasyon/<%= resv.id %>/iptal" method="POST" class="d-inline me-1">
+                                                    <input type="hidden" name="status" value="tamamlandi">
+                                                    <button type="submit" class="btn btn-sm btn-outline-success py-1 px-2 text-xs">Çıkış Yap</button>
+                                                </form>
+                                                <!-- Cancel button -->
+                                                <form action="/lojistik/misafirhane/rezervasyon/<%= resv.id %>/iptal" method="POST" class="d-inline me-1" onsubmit="return confirm('Bu rezervasyonu iptal etmek istediğinize emin misiniz?')">
+                                                    <input type="hidden" name="status" value="iptal">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2 text-xs">İptal</button>
+                                                </form>
+                                            <% } %>
+                                            <!-- Delete button -->
+                                            <form action="/lojistik/misafirhane/rezervasyon/<%= resv.id %>/sil" method="POST" class="d-inline" onsubmit="return confirm('Bu rezervasyon kaydını kalıcı olarak silmek istediğinize emin misiniz?')">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary py-1 px-2 text-xs" title="Kalıcı Sil">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        <i class="bi bi-info-circle me-1"></i> Rezervasyon kaydı bulunmamaktadır.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD ROOM MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addRoomModal" tabindex="-1" aria-labelledby="addRoomModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light" id="addRoomModalLabel">Yeni Oda Tanımla</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/lojistik/misafirhane/oda" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Lodging Building -->
+                    <div class="mb-3">
+                        <label for="lodging_id" class="form-label small fw-semibold text-muted-custom">Misafirhane Binası *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="lodging_id" name="lodging_id" required>
+                            <option value="">-- Seçiniz --</option>
+                            <% lodgings.forEach(function(l) { %>
+                                <option value="<%= l.id %>"><%= l.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Room Number -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="room_number" class="form-label small fw-semibold text-muted-custom">Oda Numarası / Adı *</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="room_number" name="room_number" required placeholder="Örn: 101, A-3">
+                            </div>
+                        </div>
+
+                        <!-- Bed Capacity -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="bed_capacity" class="form-label small fw-semibold text-muted-custom">Yatak Kapasitesi (Kişi)</label>
+                                <input type="number" min="1" class="form-control bg-dark border-secondary text-light" id="bed_capacity" name="bed_capacity" value="1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Amenities Checkboxes -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted-custom">Oda Özellikleri</label>
+                        <div class="d-flex gap-4 mt-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="has_bathroom" name="has_bathroom" value="1">
+                                <label class="form-check-label text-light small" for="has_bathroom">Özel Banyo / WC var</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="has_ac" name="has_ac" value="1">
+                                <label class="form-check-label text-light small" for="has_ac">Klima var</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="mb-3">
+                        <label for="room_notes" class="form-label small fw-semibold text-muted-custom">Özel Notlar / Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="room_notes" name="notes" rows="2" placeholder="Odadaki yatak tipleri, pencere durumu veya diğer detaylar..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     ADD RESERVATION MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addReservationModal" tabindex="-1" aria-labelledby="addReservationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light" id="addReservationModalLabel">Oda Rezerve Et</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/lojistik/misafirhane/rezervasyon" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Room select -->
+                    <div class="mb-3">
+                        <label for="room_id" class="form-label small fw-semibold text-muted-custom">Rezerve Edilecek Oda *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="room_id" name="room_id" required>
+                            <option value="">-- Oda Seçiniz --</option>
+                            <% rooms.forEach(function(r) { %>
+                                <option value="<%= r.id %>"><%= r.lodging_name %> - Oda <%= r.room_number %> (<%= r.bed_capacity %> Kişilik)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Guest type toggles -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted-custom">Misafir Seçimi *</label>
+                        <div class="d-flex gap-3 mt-1 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="guest_type" id="guest_registered" value="registered" checked onchange="toggleGuestInputs('registered')">
+                                <label class="form-check-label text-light small" for="guest_registered">Kayıtlı Cari Kart</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="guest_type" id="guest_unregistered" value="unregistered" onchange="toggleGuestInputs('unregistered')">
+                                <label class="form-check-label text-light small" for="guest_unregistered">Dışarıdan Misafir (Manuel Giriş)</label>
+                            </div>
+                        </div>
+
+                        <!-- Registered select -->
+                        <div id="guest_registered_wrapper">
+                            <select class="form-select bg-dark border-secondary text-light" id="guest_contact_id" name="guest_contact_id">
+                                <option value="">-- Cari Kart Seçiniz --</option>
+                                <% guests.forEach(function(g) { %>
+                                    <option value="<%= g.id %>"><%= g.name %></option>
+                                    <% }); %>
+                            </select>
+                        </div>
+
+                        <!-- Unregistered input -->
+                        <div id="guest_unregistered_wrapper" class="d-none">
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="guest_name" name="guest_name" placeholder="Misafir Adı Soyadı">
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Check-in -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="check_in" class="form-label small fw-semibold text-muted-custom">Giriş Tarihi *</label>
+                                <input type="date" class="form-control bg-dark border-secondary text-light" id="check_in" name="check_in" required value="<%= new Date().toISOString().substring(0,10) %>">
+                            </div>
+                        </div>
+
+                        <!-- Check-out -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="check_out" class="form-label small fw-semibold text-muted-custom">Çıkış Tarihi *</label>
+                                <input type="date" class="form-control bg-dark border-secondary text-light" id="check_out" name="check_out" required value="<%= new Date(Date.now() + 86400000).toISOString().substring(0,10) %>">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Purpose -->
+                    <div class="mb-3">
+                        <label for="purpose" class="form-label small fw-semibold text-muted-custom">Kalış Amacı / Açıklama</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="purpose" name="purpose" placeholder="Örn: Bölge ziyareti, saha koordinasyon toplantısı">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Rezervasyonu Tamamla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleGuestInputs(type) {
+        const registeredWrapper = document.getElementById('guest_registered_wrapper');
+        const unregisteredWrapper = document.getElementById('guest_unregistered_wrapper');
+
+        const contactSelect = document.getElementById('guest_contact_id');
+        const nameInput = document.getElementById('guest_name');
+
+        if (type === 'registered') {
+            registeredWrapper.classList.remove('d-none');
+            unregisteredWrapper.classList.add('d-none');
+            
+            contactSelect.setAttribute('required', 'required');
+            nameInput.removeAttribute('required');
+            nameInput.value = '';
+        } else {
+            registeredWrapper.classList.add('d-none');
+            unregisteredWrapper.classList.remove('d-none');
+            
+            contactSelect.removeAttribute('required');
+            contactSelect.value = '';
+            nameInput.setAttribute('required', 'required');
+        }
+    }
+
+    // İlk yüklemede ayarı tetikle
+    toggleGuestInputs('registered');
+</script>
+
+<%- include('../partials/footer') %>

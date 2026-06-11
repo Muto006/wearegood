@@ -1,0 +1,305 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Maaş Bordroları</h1>
+            <p class="page-subtitle">Aylık maaş tahakkukları, toplu dönem bordrosu hazırlama ve maaş ödemeleri.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#generatePayrollModal">
+            <i class="bi bi-calendar-plus me-2"></i>Yeni Dönem Tahakkuk Başlat
+        </button>
+    </div>
+
+    <div class="row g-4">
+        <!-- ══════════════════════════════════════════════
+             LEFT SECTION - PAYROLL SUMMARY PERIODS
+             ══════════════════════════════════════════════ -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="glass-card h-100">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-calendar3 text-primary me-2"></i>Bordro Dönemleri</h5>
+                
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Dönem</th>
+                                <th>Çalışan</th>
+                                <th>Tahakkuk Tutar</th>
+                                <th class="text-center">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (payrollSummary && payrollSummary.length > 0) { %>
+                                <% payrollSummary.forEach(function(summary) { %>
+                                    <tr class="<%= selectedPeriod === summary.period ? 'table-active' : '' %>">
+                                        <td class="fw-bold text-light"><%= summary.period %></td>
+                                        <td>
+                                            <span class="badge bg-success" title="Ödenen"><%= summary.paid_staff %></span>
+                                            <span class="badge bg-warning text-dark" title="Bekleyen"><%= summary.pending_staff %></span>
+                                            <small class="text-muted">/ <%= summary.total_staff %></small>
+                                        </td>
+                                        <td>₺ <%= summary.total_gross.toLocaleString('tr-TR', {minimumFractionDigits: 2}) %></td>
+                                        <td class="text-center">
+                                            <a href="/ik/bordro?period=<%= summary.period %>" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;">
+                                                Detay <i class="bi bi-chevron-right"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">
+                                        Henüz oluşturulmuş bordro dönemi bulunmamaktadır.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════
+             RIGHT SECTION - PERIOD DETAILS
+             ══════════════════════════════════════════════ -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="glass-card h-100">
+                <% if (selectedPeriod) { %>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold text-light mb-0">
+                            <i class="bi bi-folder-symlink text-primary me-2"></i>Dönem Detayı: <strong><%= selectedPeriod %></strong>
+                        </h5>
+                        <span class="badge bg-secondary"><%= periodPayrolls.length %> Personel</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table-dark-custom">
+                            <thead>
+                                <tr>
+                                    <th>Personel</th>
+                                    <th>Pozisyon</th>
+                                    <th>Net Maaş</th>
+                                    <th>IBAN Numarası</th>
+                                    <th>Durum</th>
+                                    <th class="text-center">Ödeme</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% periodPayrolls.forEach(function(p) { %>
+                                    <tr>
+                                        <td class="fw-bold text-light text-nowrap"><%= p.employee_name %></td>
+                                        <td><%= p.position %></td>
+                                        <td class="fw-bold text-light text-nowrap"><%= formatMoney(p.gross_amount, p.currency) %></td>
+                                        <td class="small" style="font-size:11px; max-width: 140px; overflow: hidden; text-overflow: ellipsis;" title="<%= p.employee_iban %>">
+                                            <%= p.employee_iban || 'Girilmemiş' %>
+                                        </td>
+                                        <td>
+                                            <% if (p.status === 'odendi') { %>
+                                                <span class="badge bg-success-subtle text-success border border-success py-1">
+                                                    Ödendi
+                                                </span>
+                                            <% } else { %>
+                                                <span class="badge bg-warning-subtle text-warning border border-warning py-1">
+                                                    Bekliyor
+                                                </span>
+                                            <% } %>
+                                        </td>
+                                        <td class="text-center">
+                                            <% if (p.status === 'odendi') { %>
+                                                <span class="text-success small" title="<%= formatDate(p.paid_at) %>">
+                                                    <i class="bi bi-check-circle-fill me-1"></i><%= formatMoney(p.paid_amount, p.paid_currency) %>
+                                                </span>
+                                            <% } else { %>
+                                                <button class="btn btn-sm btn-success py-0 px-2" 
+                                                        style="font-size: 11px;"
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#paySalaryModal"
+                                                        data-id="<%= p.id %>"
+                                                        data-name="<%= p.employee_name %>"
+                                                        data-amount="<%= p.gross_amount %>"
+                                                        data-currency="<%= p.currency %>">
+                                                    <i class="bi bi-wallet2"></i> Öde
+                                                </button>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <div class="d-flex flex-column align-items-center justify-content-center h-100 py-5 text-muted">
+                        <i class="bi bi-arrow-left-circle" style="font-size: 3rem;"></i>
+                        <h5 class="mt-3">Dönem Seçiniz</h5>
+                        <p class="text-center">Soldaki listeden detaylarını ve personel maaş durumlarını görmek istediğiniz bordro dönemini seçiniz.</p>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     GENERATE PAYROLL PERIOD MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="generatePayrollModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Maaş Tahakkuku Başlat</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/ik/bordro/olustur" method="POST">
+                <div class="modal-body text-light">
+                    <div class="mb-3">
+                        <label for="period" class="form-label small fw-semibold text-muted-custom">Bordro Dönemi *</label>
+                        <input type="month" class="form-control bg-dark border-secondary text-light" id="period" name="period" required value="<%= new Date().toISOString().slice(0, 7) %>">
+                    </div>
+                    <div class="text-muted small">
+                        <i class="bi bi-info-circle me-1"></i> Bu işlem, seçilen dönemde aktif olan tüm personel için otomatik olarak aylık maaş hak edişlerini (tahakkuk) listeye ekleyecektir.
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAY SALARY MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="paySalaryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Maaş Ödemesi Gerçekleştir</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="paySalaryForm" action="" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Personel / Tutar Bilgisi -->
+                    <div class="p-3 bg-white-5 rounded-3 mb-3 border border-secondary-subtle">
+                        <div class="row">
+                            <div class="col-6">
+                                <span class="text-muted-custom small d-block">Ödenecek Personel</span>
+                                <strong id="payEmployeeName" class="text-light">Personel Adı</strong>
+                            </div>
+                            <div class="col-6 text-end">
+                                <span class="text-muted-custom small d-block">Maaş Tutarı</span>
+                                <strong id="paySalaryAmount" class="text-primary fs-5">0.00 TRY</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kasa Seçimi -->
+                    <div class="mb-3">
+                        <label for="wallet_id" class="form-label small fw-semibold text-muted-custom">Ödeme Yapılacak Kasa (Cüzdan) *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="wallet_id" name="wallet_id" required>
+                            <option value="">-- Ödeme Kaynağı Seçin --</option>
+                            <% wallets.forEach(function(w) { %>
+                                <option value="<%= w.id %>" data-currency="<%= w.currency %>">
+                                    <%= w.group_name %> - <%= w.currency %> (Bakiye: <%= formatMoney(w.current_balance, w.currency) %>)
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Döviz Kuru -->
+                    <div class="mb-3" id="exchangeRateField" style="display:none;">
+                        <label for="exchange_rate" class="form-label small fw-semibold text-muted-custom">Döviz Kuru Paritesi *</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="exchange_rate" name="exchange_rate" step="0.00001" min="0.00001" value="1.00000">
+                        <div class="text-muted small mt-1">
+                            <i class="bi bi-info-circle"></i> Personel maaşı ile seçilen kasa dövizi farklıdır. Parite formülü: <br>
+                            <code>Ödenecek Kasa Tutarı = Personel Maaş Tutarı * Döviz Kuru</code>.<br>
+                            Örn: Maaş USD ve Kasa TRY ise, kur kutusuna 1 USD karşılığı TRY kurunu giriniz (Örn: 33.52).
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-success px-4">Ödemeyi Onayla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal logic for dynamic form action and currency exchange rate field toggle -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const payModal = document.getElementById('paySalaryModal');
+    const payForm = document.getElementById('paySalaryForm');
+    const payEmployeeName = document.getElementById('payEmployeeName');
+    const paySalaryAmount = document.getElementById('paySalaryAmount');
+    const walletSelect = document.getElementById('wallet_id');
+    const exchangeRateField = document.getElementById('exchangeRateField');
+    const exchangeRateInput = document.getElementById('exchange_rate');
+
+    let salaryCurrency = 'TRY';
+    let salaryValue = 0;
+
+    if (payModal) {
+        payModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const payrollId = button.getAttribute('data-id');
+            const empName = button.getAttribute('data-name');
+            const amt = button.getAttribute('data-amount');
+            const curr = button.getAttribute('data-currency');
+
+            salaryCurrency = curr;
+            salaryValue = parseFloat(amt);
+
+            payForm.action = `/ik/bordro/${payrollId}/ode`;
+            payEmployeeName.textContent = empName;
+            
+            // Format formatMoney replica in client side
+            const symbols = { 'TRY': '₺', 'USD': '$', 'EUR': '€', 'GBP': '£' };
+            paySalaryAmount.textContent = (symbols[curr] || curr) + ' ' + salaryValue.toLocaleString('tr-TR', {minimumFractionDigits: 2});
+
+            // Reset selection
+            walletSelect.value = '';
+            exchangeRateField.style.display = 'none';
+            exchangeRateInput.value = '1.00000';
+        });
+    }
+
+    if (walletSelect && exchangeRateField && exchangeRateInput) {
+        walletSelect.addEventListener('change', function() {
+            const selectedOption = walletSelect.options[walletSelect.selectedIndex];
+            if (!selectedOption || !selectedOption.value) {
+                exchangeRateField.style.display = 'none';
+                return;
+            }
+
+            const walletCurrency = selectedOption.getAttribute('data-currency');
+            
+            if (walletCurrency !== salaryCurrency) {
+                exchangeRateField.style.display = 'block';
+                exchangeRateInput.required = true;
+                // Give placeholder guess if common
+                if (salaryCurrency === 'USD' && walletCurrency === 'TRY') {
+                    exchangeRateInput.value = '33.50';
+                } else if (salaryCurrency === 'EUR' && walletCurrency === 'TRY') {
+                    exchangeRateInput.value = '36.20';
+                } else {
+                    exchangeRateInput.value = '1.00000';
+                }
+            } else {
+                exchangeRateField.style.display = 'none';
+                exchangeRateInput.required = false;
+                exchangeRateInput.value = '1.00000';
+            }
+        });
+    }
+});
+</script>
+
+<%- include('../partials/footer') %>

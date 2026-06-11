@@ -1,0 +1,177 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header mb-4">
+        <h1>Sistem Ayarları ve Güvenlik</h1>
+        <p class="page-subtitle">Vakıf kurumsal parametreleri, SMTP e-posta sunucu konfigürasyonu ve veritabanı yedekleme işlemleri.</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         NAVIGATION TABS
+         ══════════════════════════════════════════════ -->
+    <ul class="nav nav-tabs mb-4" id="settingsTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general-pane" type="button" role="tab" aria-controls="general-pane" aria-selected="true">
+                <i class="bi bi-gear me-2"></i>Kurumsal Parametreler
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="email-tab" data-bs-toggle="tab" data-bs-target="#email-pane" type="button" role="tab" aria-controls="email-pane" aria-selected="false">
+                <i class="bi bi-envelope-at me-2"></i>E-posta Sunucusu (SMTP)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="backup-tab" data-bs-toggle="tab" data-bs-target="#backup-pane" type="button" role="tab" aria-controls="backup-pane" aria-selected="false">
+                <i class="bi bi-database-down me-2"></i>Veritabanı Yedekleri (<%= backups.length %>)
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="settingsTabsContent">
+        <!-- ── TAB 1: KURUMSAL PARAMETRELER ── -->
+        <div class="tab-pane fade show active" id="general-pane" role="tabpanel" aria-labelledby="general-tab" tabindex="0">
+            <div class="glass-card max-w-xl">
+                <h5 class="fw-bold text-light mb-3">Vakıf Kimlik Bilgileri</h5>
+                <form action="/ayarlar" method="POST">
+                    <div class="mb-3">
+                        <label for="vakif_adi" class="form-label small fw-semibold text-muted-custom">Resmi Vakıf Başlığı / Adı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="vakif_adi" name="vakif_adi" required value="<%= settings.vakif_adi || 'İyilikteyiz' %>">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="vakif_slogan" class="form-label small fw-semibold text-muted-custom">Vakıf Sloganı / Alt Başlık</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="vakif_slogan" name="vakif_slogan" value="<%= settings.vakif_slogan || '' %>">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="varsayilan_para_birimi" class="form-label small fw-semibold text-muted-custom">Varsayılan Sistem Para Birimi</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="varsayilan_para_birimi" name="varsayilan_para_birimi">
+                            <option value="TRY" <%= settings.varsayilan_para_birimi === 'TRY' ? 'selected' : '' %>>TRY (₺)</option>
+                            <option value="USD" <%= settings.varsayilan_para_birimi === 'USD' ? 'selected' : '' %>>USD ($)</option>
+                            <option value="EUR" <%= settings.varsayilan_para_birimi === 'EUR' ? 'selected' : '' %>>EUR (€)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ── TAB 2: E-POSTA SUNUCUSU ── -->
+        <div class="tab-pane fade" id="email-pane" role="tabpanel" aria-labelledby="email-tab" tabindex="0">
+            <div class="glass-card max-w-xl">
+                <h5 class="fw-bold text-light mb-3">SMTP Mail Motoru Yapılandırması</h5>
+                <form action="/ayarlar" method="POST">
+                    <div class="row g-3">
+                        <!-- SMTP Host -->
+                        <div class="col-sm-8">
+                            <div class="mb-3">
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="smtp_host" name="smtp_host" value="<%= settings.smtp_host || '' %>" placeholder="mail.iyilikteyiz.org">
+                            </div>
+                        </div>
+
+                        <!-- SMTP Port -->
+                        <div class="col-sm-4">
+                            <div class="mb-3">
+                                <label for="smtp_port" class="form-label small fw-semibold text-muted-custom">SMTP Port</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="smtp_port" name="smtp_port" value="<%= settings.smtp_port || '587' %>" placeholder="587">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- SMTP Email -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <input type="email" class="form-control bg-dark border-secondary text-light" id="smtp_email" name="smtp_email" value="<%= settings.smtp_email || '' %>" placeholder="info@iyilikteyiz.org">
+                            </div>
+                        </div>
+
+                        <!-- SMTP Password -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="smtp_password" class="form-label small fw-semibold text-muted-custom">SMTP Şifresi</label>
+                                <input type="password" class="form-control bg-dark border-secondary text-light" id="smtp_password" name="smtp_password" value="<%= settings.smtp_password || '' %>">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SMTP SSL -->
+                    <div class="mb-4">
+                        <label for="smtp_ssl" class="form-label small fw-semibold text-muted-custom">Güvenli Bağlantı (SSL/TLS)</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="smtp_ssl" name="smtp_ssl">
+                            <option value="1" <%= settings.smtp_ssl === '1' ? 'selected' : '' %>>SSL/TLS Aktif (Secure)</option>
+                            <option value="0" <%= settings.smtp_ssl === '0' ? 'selected' : '' %>>Standart (STARTTLS)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ── TAB 3: VERİTABANI YEDEKLERİ ── -->
+        <div class="tab-pane fade" id="backup-pane" role="tabpanel" aria-labelledby="backup-tab" tabindex="0">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-light mb-0"><i class="bi bi-database me-2 text-primary"></i>Sistem Yedekleme Dosyaları</h5>
+                <form action="/ayarlar/yedekle" method="POST">
+                    <button type="submit" class="btn btn-success btn-sm px-3">
+                        <i class="bi bi-plus-circle me-1"></i>Hemen Veritabanı Yedeği Al
+                    </button>
+                </form>
+            </div>
+
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Yedek Dosya Adı</th>
+                                <th>Dosya Boyutu</th>
+                                <th>Oluşturulma Tarihi</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (backups && backups.length > 0) { %>
+                                <% backups.forEach(function(b) { %>
+                                    <tr>
+                                        <td class="font-monospace text-light"><%= b.name %></td>
+                                        <td><%= b.size %></td>
+                                        <td><%= new Date(b.createdAt).toLocaleString('tr-TR') %></td>
+                                        <td class="text-end">
+                                            <!-- Download Link -->
+                                            <a href="/ayarlar/yedekler/<%= b.name %>/indir" class="btn btn-outline-success btn-sm me-1" title="İndir">
+                                                <i class="bi bi-download"></i>
+                                            </a>
+                                            <!-- Delete Form -->
+                                            <form action="/ayarlar/yedekler/<%= b.name %>/sil" method="POST" onsubmit="return confirm('Bu yedek dosyasını kalıcı olarak silmek istediğinize emin misiniz?')" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Sil">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="bi bi-database-exclamation text-muted" style="font-size: 3rem; display: block; margin-bottom: 12px;"></i>
+                                        Sistemde henüz hiçbir veritabanı yedeği oluşturulmamıştır.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<%- include('../partials/footer') %>

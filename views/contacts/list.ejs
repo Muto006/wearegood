@@ -1,0 +1,365 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Cari Kartları</h1>
+            <p class="page-subtitle">Bağışçılar, tedarikçiler, öğrenciler, ihtiyaç sahipleri ve vakıf mütevellilerinin cari kayıtları.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addContactModal">
+            <i class="bi bi-plus-circle me-2"></i>Yeni Cari Kartı Ekle
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         FILTER PANEL
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card mb-4" style="animation-delay: 0.1s;">
+        <h5 class="fw-bold text-light mb-3"><i class="bi bi-funnel text-primary me-2"></i>Arama ve Filtreleme</h5>
+        <form action="/cariler" method="GET">
+            <div class="row g-3">
+                <!-- Search term -->
+                <div class="col-md-5">
+                    <label for="search" class="form-label small text-muted-custom">Arama (İsim, Telefon, T.C. No, Şehir...)</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="search" name="search" placeholder="Arama yapın..." value="<%= filters.search || '' %>">
+                    </div>
+                </div>
+
+                <!-- Role -->
+                <div class="col-md-3">
+                    <label for="role" class="form-label small text-muted-custom">Cari Rolü</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="role" name="role">
+                        <option value="">-- Tüm Roller --</option>
+                        <option value="bagisci" <%= filters.role === 'bagisci' ? 'selected' : '' %>>Bağışçı / Sponsor</option>
+                        <option value="tedarikci" <%= filters.role === 'tedarikci' ? 'selected' : '' %>>Tedarikçi</option>
+                        <option value="mutevelli" <%= filters.role === 'mutevelli' ? 'selected' : '' %>>Mütevelli / Sorumlu</option>
+                        <option value="ogrenci" <%= filters.role === 'ogrenci' ? 'selected' : '' %>>Öğrenci</option>
+                        <option value="ihtiyac_sahibi" <%= filters.role === 'ihtiyac_sahibi' ? 'selected' : '' %>>İhtiyaç Sahibi</option>
+                    </select>
+                </div>
+
+                <!-- Type -->
+                <div class="col-md-4">
+                    <label for="type" class="form-label small text-muted-custom">Cari Tipi</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="type" name="type">
+                        <option value="">-- Tüm Tipler --</option>
+                        <option value="bireysel" <%= filters.type === 'bireysel' ? 'selected' : '' %>>Bireysel (Gerçek Kişi)</option>
+                        <option value="kurumsal" <%= filters.type === 'kurumsal' ? 'selected' : '' %>>Kurumsal (Tüzel Kişi)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="/cariler" class="btn btn-outline-secondary px-3">
+                    <i class="bi bi-x-circle me-1"></i>Temizle
+                </a>
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-funnel-fill me-1"></i>Filtrele
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         CONTACTS TABLE
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card" style="animation-delay: 0.2s;">
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Cari Adı / Unvanı</th>
+                        <th>Tipi</th>
+                        <th>Roller</th>
+                        <th>Zekat Uygunluğu</th>
+                        <th>Telefon</th>
+                        <th>Şehir / Ülke</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (contacts && contacts.length > 0) { %>
+                        <% contacts.forEach(function(contact) { %>
+                            <tr>
+                                <td class="fw-bold text-light text-nowrap">
+                                    <a href="/cariler/<%= contact.id %>" class="text-light text-decoration-none">
+                                        <i class="bi <%= contact.type === 'bireysel' ? 'bi-person-fill text-muted' : 'bi-building-fill text-primary' %> me-2"></i>
+                                        <%= contact.name %>
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="small"><%= contact.type === 'bireysel' ? 'Bireysel' : 'Kurumsal' %></span>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <% if (contact.roles_list) { %>
+                                            <% contact.roles_list.split(',').forEach(function(role) { %>
+                                                <% 
+                                                    let badgeClass = 'bg-secondary';
+                                                    let roleText = role;
+                                                    if (role === 'bagisci') { badgeClass = 'bg-primary'; roleText = 'Bağışçı'; }
+                                                    else if (role === 'tedarikci') { badgeClass = 'bg-warning text-dark'; roleText = 'Tedarikçi'; }
+                                                    else if (role === 'mutevelli') { badgeClass = 'bg-success'; roleText = 'Mütevelli'; }
+                                                    else if (role === 'ogrenci') { badgeClass = 'bg-info text-dark'; roleText = 'Öğrenci'; }
+                                                    else if (role === 'ihtiyac_sahibi') { badgeClass = 'bg-danger'; roleText = 'İhtiyaç Sahibi'; }
+                                                %>
+                                                <span class="badge <%= badgeClass %>" style="font-size: 10px;"><%= roleText %></span>
+                                            <% }); %>
+                                        <% } else { %>
+                                            <span class="text-muted small">—</span>
+                                        <% } %>
+                                    </div>
+                                </td>
+                                <td>
+                                    <% if (contact.type === 'bireysel') { %>
+                                        <% if (contact.is_zakat_eligible === 1) { %>
+                                            <span class="badge bg-success-subtle text-success border border-success px-2 py-1" style="font-size:11px;">
+                                                <i class="bi bi-patch-check-fill me-1"></i>Uygun
+                                            </span>
+                                        <% } else { %>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger px-2 py-1" style="font-size:11px;">
+                                                <i class="bi bi-patch-exclamation-fill me-1"></i>Uygun Değil
+                                            </span>
+                                        <% } %>
+                                    <% } else { %>
+                                        <span class="text-muted small">N/A</span>
+                                    <% } %>
+                                </td>
+                                <td><%= contact.phone || '—' %></td>
+                                <td>
+                                    <%= contact.city || '—' %><%= contact.country ? ', ' + contact.country : '' %>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a href="/cariler/<%= contact.id %>" class="btn btn-sm btn-outline-light me-1 py-0 px-2" style="font-size: 12px;">
+                                        <i class="bi bi-eye"></i> Detay
+                                    </a>
+                                    <form action="/cariler/<%= contact.id %>/sil" method="POST" onsubmit="return confirm('Bu cari kartı pasife almak istediğinizden emin misiniz?')" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 12px;">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                Kriterlere uygun cari kart kaydı bulunamadı.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD CONTACT MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addContactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Yeni Cari Kartı Ekle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/cariler" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Cari Tipi -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="type" class="form-label small fw-semibold text-muted-custom">Cari Tipi *</label>
+                            <select class="form-select bg-dark border-secondary text-light" id="contact_type" name="type" required>
+                                <option value="bireysel">Bireysel (Gerçek Kişi)</option>
+                                <option value="kurumsal">Kurumsal (Tüzel Kişi)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-muted-custom">Cari Rolleri * (Birden fazla seçilebilir)</label>
+                            <div class="d-flex flex-wrap gap-3 mt-1">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="roles" value="bagisci" id="roleBagisci">
+                                    <label class="form-check-label small" for="roleBagisci">Bağışçı / Sponsor</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="roles" value="tedarikci" id="roleTedarikci">
+                                    <label class="form-check-label small" for="roleTedarikci">Tedarikçi</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="roles" value="mutevelli" id="roleMutevelli">
+                                    <label class="form-check-label small" for="roleMutevelli">Mütevelli</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="roles" value="ogrenci" id="roleOgrenci">
+                                    <label class="form-check-label small" for="roleOgrenci">Öğrenci</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="roles" value="ihtiyac_sahibi" id="roleIhtiyac">
+                                    <label class="form-check-label small" for="roleIhtiyac">İhtiyaç Sahibi</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ortak Alanlar -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label small fw-semibold text-muted-custom" id="nameLabel">Adı Soyadı *</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="name" name="name" required placeholder="Adı Soyadı girin">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label small fw-semibold text-muted-custom">Telefon Numarası</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="phone" name="phone" placeholder="Örn: 0532 XXX XX XX">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label small fw-semibold text-muted-custom">E-Posta Adresi</label>
+                            <input type="email" class="form-control bg-dark border-secondary text-light" id="email" name="email" placeholder="example@mail.com">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="iban" class="form-label small fw-semibold text-muted-custom">Banka IBAN Numarası</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="iban" name="iban" placeholder="TRXX XXXX XXXX XXXX XXXX XX">
+                        </div>
+                    </div>
+
+                    <!-- BİREYSEL ALANLARI -->
+                    <div id="bireyselFields">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="tc_no" class="form-label small fw-semibold text-muted-custom">T.C. Kimlik No</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="tc_no" name="tc_no" maxlength="11" placeholder="11 haneli TC No">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="passport_no" class="form-label small fw-semibold text-muted-custom">Pasaport No</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="passport_no" name="passport_no" placeholder="Yabancı uyruklular için">
+                            </div>
+                            <div class="col-md-4 mb-3 d-flex align-items-center mt-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="is_zakat_eligible" value="1" id="is_zakat_eligible">
+                                    <label class="form-check-label text-success fw-semibold" for="is_zakat_eligible">
+                                        <i class="bi bi-patch-check-fill me-1"></i>Zekat Almaya Uygun
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="mother_name" class="form-label small fw-semibold text-muted-custom">Anne Adı</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="mother_name" name="mother_name" placeholder="Anne adı">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="father_name" class="form-label small fw-semibold text-muted-custom">Baba Adı</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="father_name" name="father_name" placeholder="Baba adı">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="birth_place" class="form-label small fw-semibold text-muted-custom">Doğum Yeri</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="birth_place" name="birth_place" placeholder="Doğum yeri">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="birth_date" class="form-label small fw-semibold text-muted-custom">Doğum Tarihi</label>
+                                <input type="date" class="form-control bg-dark border-secondary text-light" id="birth_date" name="birth_date">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KURUMSAL ALANLARI -->
+                    <div id="kurumsalFields" style="display:none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="company_title" class="form-label small fw-semibold text-muted-custom">Şirket Ticari Unvanı</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="company_title" name="company_title" placeholder="Resmi Unvan">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="authorized_person" class="form-label small fw-semibold text-muted-custom">Yetkili / İletişim Kişisi</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="authorized_person" name="authorized_person" placeholder="Yetkili Adı Soyadı">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="tax_office" class="form-label small fw-semibold text-muted-custom">Vergi Dairesi</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="tax_office" name="tax_office" placeholder="Vergi dairesi şubesi">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="tax_no" class="form-label small fw-semibold text-muted-custom">Vergi Numarası</label>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="tax_no" name="tax_no" placeholder="Vergi No">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Adres Bilgileri -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="city" class="form-label small fw-semibold text-muted-custom">Şehir</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="city" name="city" placeholder="Örn: İstanbul">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="country" class="form-label small fw-semibold text-muted-custom">Ülke</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="country" name="country" value="Türkiye" placeholder="Örn: Türkiye">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="address" class="form-label small fw-semibold text-muted-custom">Açık Adres</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="address" name="address" rows="2" placeholder="Adres girin..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label small fw-semibold text-muted-custom">Özel Notlar</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="notes" name="notes" rows="2" placeholder="Cariyle ilgili diğer bilgiler..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Fields toggle script based on type -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeSelect = document.getElementById('contact_type');
+    const nameLabel = document.getElementById('nameLabel');
+    const nameInput = document.getElementById('name');
+    const bireyselFields = document.getElementById('bireyselFields');
+    const kurumsalFields = document.getElementById('kurumsalFields');
+
+    if (typeSelect && nameLabel && bireyselFields && kurumsalFields) {
+        function toggleFields() {
+            if (typeSelect.value === 'bireysel') {
+                bireyselFields.style.display = 'block';
+                kurumsalFields.style.display = 'none';
+                nameLabel.textContent = 'Adı Soyadı *';
+                nameInput.placeholder = 'Adı Soyadı girin';
+            } else {
+                bireyselFields.style.display = 'none';
+                kurumsalFields.style.display = 'block';
+                nameLabel.textContent = 'Kurum / Şirket Adı *';
+                nameInput.placeholder = 'Şirket/Kurum adını girin';
+            }
+        }
+
+        typeSelect.addEventListener('change', toggleFields);
+        toggleFields(); // initial call
+    }
+});
+</script>
+
+<%- include('../partials/footer') %>

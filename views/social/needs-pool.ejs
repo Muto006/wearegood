@@ -1,0 +1,381 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Sosyal Yardım İhtiyaç Havuzu</h1>
+            <p class="page-subtitle">Vakfa ulaşan tüm ayni ve nakdi yardım talepleri, onay durumları ve dağıtım süreçleri.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addRequestModal">
+            <i class="bi bi-plus-circle me-2"></i>Yeni Yardım Talebi Ekle
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         NEEDS POOL TABLE
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card" style="animation-delay: 0.1s;">
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Başvuru Tarihi</th>
+                        <th>Başvuran Cari</th>
+                        <th>Tür</th>
+                        <th>Yardım Kalemi</th>
+                        <th>Miktar / Tutar</th>
+                        <th>İkametgah Adresi</th>
+                        <th>Talebi Açan</th>
+                        <th>Onaylayan/İnceleyen</th>
+                        <th>Durum</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (requests && requests.length > 0) { %>
+                        <% requests.forEach(function(r) { %>
+                            <tr>
+                                <td class="text-nowrap"><%= formatDate(r.created_at) %></td>
+                                <td class="fw-bold text-light text-nowrap">
+                                    <% if (r.household_id) { %>
+                                        <a href="/sosyal/haneler/<%= r.household_id %>" class="text-light text-decoration-none" title="Hane Sosyal Dosyasını Gör">
+                                            <i class="bi bi-house-heart text-primary me-1"></i><%= r.contact_name %>
+                                        </a>
+                                    <% } else { %>
+                                        <a href="/cariler/<%= r.contact_id %>" class="text-light text-decoration-none" title="Cari Kartı Gör">
+                                            <i class="bi bi-person text-muted me-1"></i><%= r.contact_name %>
+                                        </a>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <span class="badge bg-<%= r.type === 'ayni' ? 'warning text-dark' : 'info text-dark' %>">
+                                        <%= r.type === 'ayni' ? 'Ayni' : 'Nakdi' %>
+                                    </span>
+                                </td>
+                                <td class="fw-bold text-light text-nowrap"><%= r.item_description %></td>
+                                <td class="text-nowrap">
+                                    <%= r.type === 'nakdi' ? formatMoney(r.amount, 'TRY') : r.quantity + ' adet' %>
+                                </td>
+                                <td class="text-truncate" style="max-width: 150px;" title="<%= r.household_address %>">
+                                    <%= r.household_address || 'Adres belirtilmemiş' %>
+                                </td>
+                                <td class="text-muted"><%= r.creator_name || 'Sistem' %></td>
+                                <td class="text-muted"><%= r.reviewer_name || 'İncelemede' %></td>
+                                <td>
+                                    <% if (r.status === 'bekliyor') { %>
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary px-2">Bekliyor</span>
+                                    <% } else if (r.status === 'onaylandi') { %>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary px-2">Onaylandı</span>
+                                    <% } else if (r.status === 'karsilandi') { %>
+                                        <span class="badge bg-success-subtle text-success border border-success px-2">Karşılandı</span>
+                                    <% } else if (r.status === 'reddedildi') { %>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger px-2">Reddedildi</span>
+                                    <% } %>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <% if (r.status === 'bekliyor') { %>
+                                        <form action="/sosyal/ihtiyaclar/<%= r.id %>/durum" method="POST" style="display:inline;" class="me-1">
+                                            <input type="hidden" name="status" value="onaylandi">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:11px;">Onayla</button>
+                                        </form>
+                                        <form action="/sosyal/ihtiyaclar/<%= r.id %>/durum" method="POST" style="display:inline;">
+                                            <input type="hidden" name="status" value="reddedildi">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">Reddet</button>
+                                        </form>
+                                    <% } else if (r.status === 'onaylandi') { %>
+                                        <button class="btn btn-sm btn-success py-0 px-2"
+                                                style="font-size: 11px;"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#fulfillRequestModal"
+                                                data-id="<%= r.id %>"
+                                                data-type="<%= r.type %>"
+                                                data-item="<%= r.item_description %>"
+                                                data-qty="<%= r.quantity %>"
+                                                data-amt="<%= r.amount %>">
+                                            <i class="bi bi-gift"></i> Karşıla
+                                        </button>
+                                    <% } else if (r.status === 'karsilandi') { %>
+                                        <span class="text-success small" title="Karşılandığı Tarih: <%= formatDate(r.delivered_at) %>">
+                                            <i class="bi bi-check-all"></i> Teslim Edildi
+                                        </span>
+                                    <% } else { %>
+                                        <span class="text-muted small">—</span>
+                                    <% } %>
+                                    <% if (r.status !== 'karsilandi') { %>
+                                        <form action="/sosyal/ihtiyaclar/<%= r.id %>/sil" method="POST" onsubmit="return confirm('Bu yardım talebini silmek istediğinizden emin misiniz?')" style="display:inline;" class="ms-1">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;" title="Talebi Sil">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="10" class="text-center py-4 text-muted">
+                                İhtiyaç havuzunda henüz herhangi bir talep bulunmamaktadır.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD HELP REQUEST MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Yeni Sosyal Yardım Talebi Girişi</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/sosyal/ihtiyaclar" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Bağlantı Tipi Seçimi (Hane veya Cari) -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted-custom">Talep Sahibi Tipi *</label>
+                        <div class="d-flex gap-3 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="ownerType" id="ownerHane" value="hane" checked>
+                                <label class="form-check-label" for="ownerHane">Kayıtlı Hane Sosyal Dosyası</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="ownerType" id="ownerCari" value="cari">
+                                <label class="form-check-label" for="ownerCari">Cari Kartı (Bireysel/Kurum)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hane Seçim Listesi -->
+                    <div class="mb-3" id="haneSelectField">
+                        <label for="household_id" class="form-label small fw-semibold text-muted-custom">Sosyal Hane Seçimi *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="household_id" name="household_id">
+                            <option value="">-- Hane Seçiniz --</option>
+                            <% households.forEach(function(h) { %>
+                                <option value="<%= h.id %>"><%= h.name %> Hanesi</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Cari Seçim Listesi -->
+                    <div class="mb-3" id="cariSelectField" style="display:none;">
+                        <label for="contact_id" class="form-label small fw-semibold text-muted-custom">Cari Seçimi *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="contact_id" name="contact_id">
+                            <option value="">-- Cari Seçiniz --</option>
+                            <% contacts.forEach(function(c) { %>
+                                <option value="<%= c.id %>"><%= c.name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Yardım Türü -->
+                    <div class="mb-3">
+                        <label for="r_type" class="form-label small fw-semibold text-muted-custom">Yardım Türü *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="r_type" name="type" required>
+                            <option value="ayni">Ayni Yardım (Gıda Kolisi, Giysi, Yakacak vb.)</option>
+                            <option value="nakdi">Nakdi Yardım (Para, Kira, Fatura Desteği vb.)</option>
+                        </select>
+                    </div>
+
+                    <!-- Açıklama -->
+                    <div class="mb-3">
+                        <label for="r_item" class="form-label small fw-semibold text-muted-custom">Yardım Kalemi Açıklaması *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="r_item" name="item_description" required placeholder="Örn: Ramazan Kolisi, 500 TL Alışveriş Çeki, Kira Desteği">
+                    </div>
+
+                    <!-- Ayni ise Adet -->
+                    <div class="mb-3" id="r_qty_field">
+                        <label for="r_qty" class="form-label small fw-semibold text-muted-custom">Talep Edilen Miktar (Adet)</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="r_qty" name="quantity" min="1" value="1">
+                    </div>
+
+                    <!-- Nakdi ise Tutar -->
+                    <div class="mb-3" id="r_amt_field" style="display:none;">
+                        <label for="r_amt" class="form-label small fw-semibold text-muted-custom">Talep Edilen Tutar (TRY) *</label>
+                        <input type="number" class="form-control bg-dark border-secondary text-light" id="r_amt" name="amount" min="0" step="0.01" value="0.00">
+                    </div>
+
+                    <!-- Notlar -->
+                    <div class="mb-3">
+                        <label for="r_notes" class="form-label small fw-semibold text-muted-custom">Talep Gözlem Notları</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="r_notes" name="notes" rows="2" placeholder="Gerekçe ve diğer detaylar..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Talep Aç</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     FULFILL NEED REQUEST MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="fulfillRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Sosyal Yardımı Karşıla / Dağıt</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="fulfillRequestForm" action="" method="POST">
+                <input type="hidden" name="status" value="karsilandi">
+                <div class="modal-body text-light">
+                    <!-- Talep Bilgisi -->
+                    <div class="p-3 bg-white-5 rounded-3 mb-3 border border-secondary-subtle">
+                        <div class="row">
+                            <div class="col-7">
+                                <span class="text-muted-custom small d-block">Karşılanacak Yardım</span>
+                                <strong id="f_item_name" class="text-light">Yardım Kalemi</strong>
+                            </div>
+                            <div class="col-5 text-end">
+                                <span class="text-muted-custom small d-block">Miktar / Tutar</span>
+                                <strong id="f_item_qty_amt" class="text-primary fs-5">0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NAKDİ: Kasa Cüzdan Seçimi -->
+                    <div class="mb-3" id="f_wallet_field" style="display:none;">
+                        <label for="f_wallet_id" class="form-label small fw-semibold text-muted-custom">Ödeme Yapılacak Kasa (Cüzdan) *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="f_wallet_id" name="wallet_id">
+                            <option value="">-- Ödeme Kaynağı Kasa --</option>
+                            <% wallets.forEach(function(w) { %>
+                                <option value="<%= w.id %>">
+                                    <%= w.group_name %> - <%= w.currency %> (Bakiye: <%= formatMoney(w.current_balance, w.currency) %>)
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- AYNİ: Stok Düşümü -->
+                    <div class="mb-3" id="f_stock_field" style="display:none;">
+                        <label for="f_stock_id" class="form-label small fw-semibold text-muted-custom">Düşülecek Depo Stok Kalemi</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="f_stock_id" name="stock_item_id">
+                            <option value="">-- Depodan Düşmeden Karşıla (Manuel) --</option>
+                            <% stockItems.forEach(function(s) { %>
+                                <option value="<%= s.id %>">
+                                    <%= s.name %> (<%= s.warehouse_name %>) - Stok: <%= s.quantity %> <%= s.unit %>
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <!-- Teslim Notu -->
+                    <div class="mb-3">
+                        <label for="f_notes" class="form-label small fw-semibold text-muted-custom">Teslimat / Dağıtım Notu</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="f_notes" name="notes" rows="2" placeholder="Teslim alan kişi, dağıtım ekibi veya ek notlar..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-success px-4">Teslimatı Tamamla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Client logic -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Owner Type Toggle
+    const ownerHane = document.getElementById('ownerHane');
+    const ownerCari = document.getElementById('ownerCari');
+    const haneField = document.getElementById('haneSelectField');
+    const haneSelect = document.getElementById('household_id');
+    const cariField = document.getElementById('cariSelectField');
+    const cariSelect = document.getElementById('contact_id');
+
+    if (ownerHane && ownerCari && haneField && cariField) {
+        function toggleOwner() {
+            if (ownerHane.checked) {
+                haneField.style.display = 'block';
+                haneSelect.required = true;
+                cariField.style.display = 'none';
+                cariSelect.required = false;
+                cariSelect.value = '';
+            } else {
+                haneField.style.display = 'none';
+                haneSelect.required = false;
+                haneSelect.value = '';
+                cariField.style.display = 'block';
+                cariSelect.required = true;
+            }
+        }
+        ownerHane.addEventListener('change', toggleOwner);
+        ownerCari.addEventListener('change', toggleOwner);
+        toggleOwner();
+    }
+
+    // 2. Request Type Toggle
+    const rType = document.getElementById('r_type');
+    const rQtyField = document.getElementById('r_qty_field');
+    const rAmtField = document.getElementById('r_amt_field');
+
+    if (rType && rQtyField && rAmtField) {
+        rType.addEventListener('change', function() {
+            if (rType.value === 'ayni') {
+                rQtyField.style.display = 'block';
+                rAmtField.style.display = 'none';
+            } else {
+                rQtyField.style.display = 'none';
+                rAmtField.style.display = 'block';
+            }
+        });
+    }
+
+    // 3. Fulfill Modal Data Bind
+    const fulfillModal = document.getElementById('fulfillRequestModal');
+    const fulfillForm = document.getElementById('fulfillRequestForm');
+    const fItemName = document.getElementById('f_item_name');
+    const fItemQtyAmt = document.getElementById('f_item_qty_amt');
+    const fWalletField = document.getElementById('f_wallet_field');
+    const fWalletSelect = document.getElementById('f_wallet_id');
+    const fStockField = document.getElementById('f_stock_field');
+    const fStockSelect = document.getElementById('f_stock_id');
+
+    if (fulfillModal) {
+        fulfillModal.addEventListener('show.bs.modal', function(event) {
+            const button = event.relatedTarget;
+            const reqId = button.getAttribute('data-id');
+            const reqType = button.getAttribute('data-type');
+            const reqItem = button.getAttribute('data-item');
+            const reqQty = button.getAttribute('data-qty');
+            const reqAmt = button.getAttribute('data-amt');
+
+            fulfillForm.action = `/sosyal/ihtiyaclar/${reqId}/durum`;
+            fItemName.textContent = reqItem;
+
+            fWalletSelect.value = '';
+            fWalletSelect.required = false;
+            fStockSelect.value = '';
+
+            if (reqType === 'nakdi') {
+                const amtVal = parseFloat(reqAmt);
+                fItemQtyAmt.textContent = '₺ ' + amtVal.toLocaleString('tr-TR', {minimumFractionDigits: 2});
+                fWalletField.style.display = 'block';
+                fWalletSelect.required = true;
+                fStockField.style.display = 'none';
+            } else {
+                fItemQtyAmt.textContent = reqQty + ' Adet';
+                fWalletField.style.display = 'none';
+                fStockField.style.display = 'block';
+            }
+        });
+    }
+});
+</script>
+
+<%- include('../partials/footer') %>

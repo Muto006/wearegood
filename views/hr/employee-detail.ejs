@@ -1,0 +1,270 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <a href="/ik/personel" class="btn btn-sm btn-outline-secondary py-1 px-2">
+                    <i class="bi bi-arrow-left"></i> Personel Listesi
+                </a>
+                <span class="badge bg-secondary"><%= employee.department_name || 'Genel Birim' %></span>
+            </div>
+            <h1><%= employee.name %></h1>
+            <p class="page-subtitle mb-0"><%= employee.position %></p>
+        </div>
+        
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#editEmployeeModal">
+                <i class="bi bi-pencil-square me-2"></i>Bilgileri Düzenle
+            </button>
+            <form action="/ik/personel/<%= employee.id %>/sil" method="POST" onsubmit="return confirm('Bu personeli pasife almak istediğinizden emin misiniz?')" style="display:inline;">
+                <button type="submit" class="btn btn-outline-danger px-3">
+                    <i class="bi bi-trash me-2"></i>Pasife Al
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- ══════════════════════════════════════════════
+             LEFT COLUMN - PROFILE INFO
+             ══════════════════════════════════════════════ -->
+        <div class="col-lg-4">
+            <div class="glass-card mb-4">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i>Özlük & Sözleşme Detayları</h5>
+                
+                <div class="d-flex flex-column gap-3 text-light">
+                    <!-- Maaş Bilgisi -->
+                    <div>
+                        <div class="small text-muted-custom">Aylık Net Maaş</div>
+                        <h4 class="fw-bold text-primary mb-0 mt-1"><%= formatMoney(employee.monthly_salary, employee.salary_currency) %></h4>
+                    </div>
+
+                    <!-- İşe Giriş -->
+                    <div>
+                        <div class="small text-muted-custom">İşe Başlama Tarihi</div>
+                        <div class="fw-semibold"><%= formatDate(employee.start_date) %></div>
+                    </div>
+
+                    <!-- Sözleşme Bitiş -->
+                    <div>
+                        <div class="small text-muted-custom">Sözleşme Bitiş Tarihi</div>
+                        <div class="fw-semibold">
+                            <% if (employee.contract_end_date) { %>
+                                <%= formatDate(employee.contract_end_date) %>
+                            <% } else { %>
+                                <span class="text-muted">Süresiz Sözleşme</span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary-subtle my-2">
+
+                    <!-- İletişim Bilgileri (Cari Kartından) -->
+                    <div>
+                        <div class="small text-muted-custom">Telefon</div>
+                        <div class="fw-semibold"><%= employee.phone || '—' %></div>
+                    </div>
+                    <div>
+                        <div class="small text-muted-custom">E-Posta</div>
+                        <div class="fw-semibold"><%= employee.email || '—' %></div>
+                    </div>
+                    <div>
+                        <div class="small text-muted-custom">Banka IBAN (Maaş Hesabı)</div>
+                        <div class="fw-semibold text-break"><%= employee.iban || '—' %></div>
+                    </div>
+                    <div>
+                        <div class="small text-muted-custom">İkamet Adresi</div>
+                        <div class="fw-semibold"><%= employee.address || '—' %></div>
+                        <div class="fw-semibold mt-1"><%= employee.city || '—' %></div>
+                    </div>
+
+                    <hr class="border-secondary-subtle my-2">
+
+                    <!-- Özlük Belgesi -->
+                    <div>
+                        <div class="small text-muted-custom mb-2">Özlük Dosyaları (CV/Sözleşme)</div>
+                        <% if (employee.file_path) { %>
+                            <a href="<%= employee.file_path %>" target="_blank" class="btn btn-info text-white w-100 py-2">
+                                <i class="bi bi-file-earmark-arrow-down me-2"></i>Özlük Dosyasını İndir / Gör
+                            </a>
+                        <% } else { %>
+                            <div class="p-3 bg-white-5 border border-dashed border-secondary text-center rounded text-muted small">
+                                <i class="bi bi-file-earmark-excel d-block mb-1" style="font-size: 1.5rem;"></i>
+                                Yüklenmiş özlük belgesi bulunmamaktadır.
+                            </div>
+                        <% } %>
+                    </div>
+
+                    <!-- Notlar -->
+                    <div>
+                        <div class="small text-muted-custom">İdari Notlar</div>
+                        <div class="p-2 bg-white-5 rounded border border-secondary small italic text-light mt-1"><%= employee.notes || 'Not girilmemiş.' %></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════
+             RIGHT COLUMN - PAYROLL HISTORY
+             ══════════════════════════════════════════════ -->
+        <div class="col-lg-8">
+            <div class="glass-card">
+                <h5 class="fw-bold text-light mb-3"><i class="bi bi-cash-coin text-primary me-2"></i>Maaş Ödeme Geçmişi</h5>
+                
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Dönem</th>
+                                <th>Tahakkuk Tutar</th>
+                                <th>Ödenen Tutar</th>
+                                <th>Ödeme Kasası</th>
+                                <th>Döviz Çevrimi</th>
+                                <th>Ödeme Tarihi</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (payrolls && payrolls.length > 0) { %>
+                                <% payrolls.forEach(function(p) { %>
+                                    <tr>
+                                        <td class="fw-bold text-light"><%= p.period %></td>
+                                        <td><%= formatMoney(p.gross_amount, p.currency) %></td>
+                                        <td class="fw-semibold text-light">
+                                            <%= p.status === 'odendi' ? formatMoney(p.paid_amount, p.paid_currency) : '—' %>
+                                        </td>
+                                        <td>
+                                            <%= p.status === 'odendi' ? p.group_name : '—' %>
+                                        </td>
+                                        <td>
+                                            <% if (p.status === 'odendi' && p.currency !== p.paid_currency) { %>
+                                                <small class="text-muted">1 <%= p.currency %> = <%= p.exchange_rate.toFixed(4) %> <%= p.paid_currency %></small>
+                                            <% } else { %>
+                                                <small class="text-muted">—</small>
+                                            <% } %>
+                                        </td>
+                                        <td>
+                                            <%= p.status === 'odendi' ? formatDate(p.paid_at) : '—' %>
+                                        </td>
+                                        <td>
+                                            <% if (p.status === 'odendi') { %>
+                                                <span class="badge bg-success-subtle text-success border border-success px-2 py-1">
+                                                    <i class="bi bi-check-circle-fill me-1"></i>Ödendi
+                                                </span>
+                                            <% } else { %>
+                                                <span class="badge bg-warning-subtle text-warning border border-warning px-2 py-1">
+                                                    <i class="bi bi-clock-fill me-1"></i>Ödeme Bekliyor
+                                                </span>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        Bu personele ait tahakkuk etmiş maaş bordrosu bulunmamaktadır.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     EDIT EMPLOYEE MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="editEmployeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Personel Bilgilerini Düzenle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/ik/personel/<%= employee.id %>/duzenle" method="POST" enctype="multipart/form-data">
+                <div class="modal-body text-light">
+                    <div class="row">
+                        <!-- Pozisyon -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_position" class="form-label small fw-semibold text-muted-custom">Pozisyon / Görev Unvanı *</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="edit_position" name="position" required value="<%= employee.position %>">
+                        </div>
+                        
+                        <!-- Departman -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_department_id" class="form-label small fw-semibold text-muted-custom">Departman *</label>
+                            <select class="form-select bg-dark border-secondary text-light" id="edit_department_id" name="department_id" required>
+                                <option value="">-- Departman Seçin --</option>
+                                <% departments.forEach(function(d) { %>
+                                    <option value="<%= d.id %>" <%= employee.department_id == d.id ? 'selected' : '' %>><%= d.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Aylık Maaş -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_monthly_salary" class="form-label small fw-semibold text-muted-custom">Aylık Net Maaş *</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="edit_monthly_salary" name="monthly_salary" required step="0.01" value="<%= employee.monthly_salary %>">
+                        </div>
+
+                        <!-- Para Birimi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_salary_currency" class="form-label small fw-semibold text-muted-custom">Maaş Döviz Türü *</label>
+                            <select class="form-select bg-dark border-secondary text-light" id="edit_salary_currency" name="salary_currency" required>
+                                <option value="TRY" <%= employee.salary_currency === 'TRY' ? 'selected' : '' %>>TRY (₺)</option>
+                                <option value="USD" <%= employee.salary_currency === 'USD' ? 'selected' : '' %>>USD ($)</option>
+                                <option value="EUR" <%= employee.salary_currency === 'EUR' ? 'selected' : '' %>>EUR (€)</option>
+                                <option value="GBP" <%= employee.salary_currency === 'GBP' ? 'selected' : '' %>>GBP (£)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- İşe Başlama Tarihi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_start_date" class="form-label small fw-semibold text-muted-custom">İşe Başlama Tarihi *</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-light" id="edit_start_date" name="start_date" required value="<%= employee.start_date %>">
+                        </div>
+
+                        <!-- Sözleşme Bitiş Tarihi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_contract_end_date" class="form-label small fw-semibold text-muted-custom">Sözleşme Bitiş Tarihi</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-light" id="edit_contract_end_date" name="contract_end_date" value="<%= employee.contract_end_date || '' %>">
+                        </div>
+                    </div>
+
+                    <!-- Dosya Güncelleme -->
+                    <div class="mb-3">
+                        <label for="edit_file" class="form-label small fw-semibold text-muted-custom">Özlük Belgesi Güncelle (Yeni belge yüklemek için seçin)</label>
+                        <input class="form-control bg-dark border-secondary text-light" type="file" id="edit_file" name="file">
+                        <% if (employee.file_path) { %>
+                            <div class="small text-muted mt-1">Mevcut dosya: <code><%= employee.file_path.split('/').pop() %></code></div>
+                        <% } %>
+                    </div>
+
+                    <!-- Açıklama/Notlar -->
+                    <div class="mb-3">
+                        <label for="edit_notes" class="form-label small fw-semibold text-muted-custom">Özel Notlar</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="edit_notes" name="notes" rows="3"><%= employee.notes || '' %></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Değişiklikleri Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

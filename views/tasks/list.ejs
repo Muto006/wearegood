@@ -1,0 +1,259 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Görev ve Saha Yönetimi</h1>
+            <p class="page-subtitle">Projeler altındaki iş paketlerinin çalışanlara atanması, saha masrafları ve teslim süreçleri.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+            <i class="bi bi-plus-circle me-2"></i>Yeni Görev Tanımla
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         TASKS GRID
+         ══════════════════════════════════════════════ -->
+    <div class="row g-4">
+        <% if (tasks && tasks.length > 0) { %>
+            <% tasks.forEach(function(t, index) { %>
+                <div class="col-xl-4 col-md-6">
+                    <div class="glass-card h-100 d-flex flex-column" style="animation-delay: <%= index * 0.05 %>s;">
+                        <!-- Header / Status / Priority -->
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge 
+                                <%= t.priority === 'acil' || t.priority === 'yuksek' ? 'bg-danger' : 
+                                    t.priority === 'normal' ? 'bg-info' : 'bg-secondary' %> text-uppercase">
+                                <i class="bi bi-exclamation-circle me-1"></i><%= t.priority %>
+                            </span>
+                            <%- statusBadge(t.status) %>
+                        </div>
+
+                        <!-- Title & Description -->
+                        <h4 class="fw-bold text-light mb-2"><%= t.title %></h4>
+                        <p class="text-muted small mb-4 flex-grow-1"><%= t.description || 'Görev açıklaması belirtilmemiş.' %></p>
+
+                        <!-- Meta Info (Project / Employee) -->
+                        <div class="p-3 bg-white-5 rounded-3 mb-4 small">
+                            <div class="d-flex justify-content-between text-muted mb-2">
+                                <span>İlişkili Proje:</span>
+                                <span class="text-light fw-medium"><%= t.project_name || 'Genel Faaliyet' %></span>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted mb-2">
+                                <span>Sorumlu Personel:</span>
+                                <span class="text-light fw-medium"><%= t.employee_name %> (<%= t.employee_position || 'Personel' %>)</span>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted">
+                                <span>Son Teslim Tarihi:</span>
+                                <span class="text-light fw-medium"><%= formatDate(t.due_date) %></span>
+                            </div>
+                        </div>
+
+                        <!-- Expense Claim Block -->
+                        <% if (t.expense_amount > 0) { %>
+                            <div class="p-3 border border-secondary rounded-3 mb-4 small">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="text-muted-custom fw-semibold">Görev Sahra Masrafı:</span>
+                                    <span class="fw-bold text-danger"><%= formatMoney(t.expense_amount, t.wallet_currency || 'TRY') %></span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted-custom">Finans Onayı:</span>
+                                    <% if (t.expense_approved) { %>
+                                        <span class="badge bg-success-subtle text-success"><i class="bi bi-check2-circle me-1"></i>Onaylandı & Ödendi</span>
+                                    <% } else { %>
+                                        <span class="badge bg-warning-subtle text-warning"><i class="bi bi-clock me-1"></i>Kasa Onayı Bekliyor</span>
+                                    <% } %>
+                                </div>
+                                <% if (t.expense_approved && t.wallet_name) { %>
+                                    <div class="text-muted text-xs mt-1 text-end">Kaynak: <%= t.wallet_name %></div>
+                                <% } %>
+                            </div>
+                        <% } %>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-2 mt-auto pt-2 border-top border-secondary-subtle pt-3">
+                            <button class="btn btn-outline-light btn-sm flex-grow-1" data-bs-toggle="modal" data-bs-target="#editTaskModal<%= t.id %>">
+                                <i class="bi bi-gear-fill me-1"></i>Durum / Masraf Güncelle
+                            </button>
+                            <form action="/gorevler/<%= t.id %>/sil" method="POST" onsubmit="return confirm('Bu görevi silmek istediğinize emin misiniz?')" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Task Modal -->
+                <div class="modal fade text-start" id="editTaskModal<%= t.id %>" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content bg-dark border-secondary">
+                            <div class="modal-header border-secondary">
+                                <h5 class="modal-title fw-bold text-light">Görev & Masraf Durumunu Güncelle</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form action="/gorevler/<%= t.id %>/guncelle" method="POST">
+                                <div class="modal-body text-light">
+                                    <!-- Status Selection -->
+                                    <div class="mb-3">
+                                        <label class="form-label small text-muted-custom">Görev Durumu *</label>
+                                        <select class="form-select bg-dark border-secondary text-light" name="status" required onchange="toggleExpenseFields<%= t.id %>(this.value)">
+                                            <option value="yeni" <%= t.status === 'yeni' ? 'selected' : '' %>>Yeni (Beklemede)</option>
+                                            <option value="devam" <%= t.status === 'devam' ? 'selected' : '' %>>Devam Ediyor</option>
+                                            <option value="onay_bekliyor" <%= t.status === 'onay_bekliyor' ? 'selected' : '' %>>Onay Bekliyor</option>
+                                            <option value="tamamlandi" <%= t.status === 'tamamlandi' ? 'selected' : '' %>>Tamamlandı (Kapat)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Expense amount -->
+                                    <div class="mb-3">
+                                        <label class="form-label small text-muted-custom">Saha Görev Masrafı (TRY)</label>
+                                        <input type="number" step="0.01" class="form-control bg-dark border-secondary text-light" name="expense_amount" id="expense_amount<%= t.id %>" value="<%= t.expense_amount %>" placeholder="0.00">
+                                    </div>
+
+                                    <!-- Expense Wallet Selection (Enabled if completed & expense > 0) -->
+                                    <div class="mb-3 <%= t.status === 'tamamlandi' && !t.expense_approved ? '' : 'd-none' %>" id="wallet_wrapper<%= t.id %>">
+                                        <label class="form-label small text-muted-custom">Ödeme Yapılacak Kasa / Cüzdan *</label>
+                                        <select class="form-select bg-dark border-secondary text-light" name="expense_wallet_id" id="expense_wallet_id<%= t.id %>">
+                                            <option value="">-- Cüzdan Seçiniz --</option>
+                                            <% wallets.forEach(function(w) { %>
+                                                <option value="<%= w.id %>" <%= t.expense_wallet_id == w.id ? 'selected' : '' %>><%= w.group_name %> (<%= w.currency %>) - Bakiye: <%= formatMoney(w.current_balance, w.currency) %></option>
+                                            <% }); %>
+                                        </select>
+                                        <div class="form-text text-muted small mt-1">
+                                            Masraf girişi yapılıp görev kapatıldığında, seçilen kasadan bakiye otomatik düşecek ve gider hareketi oluşturulacaktır.
+                                        </div>
+                                    </div>
+
+                                    <!-- Notes/Update descriptions -->
+                                    <div class="mb-3">
+                                        <label class="form-label small text-muted-custom">İşlem Gözlem Notu</label>
+                                        <textarea class="form-control bg-dark border-secondary text-light" name="notes" rows="2" placeholder="Görevin tamamlanma şekli, masraf gerekçesi vb."><%= t.description %></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-secondary">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                                    <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    function toggleExpenseFields<%= t.id %>(statusVal) {
+                        const wrapper = document.getElementById('wallet_wrapper<%= t.id %>');
+                        const walletSelect = document.getElementById('expense_wallet_id<%= t.id %>');
+                        const isApproved = <%= t.expense_approved %>;
+                        
+                        if (statusVal === 'tamamlandi' && !isApproved) {
+                            wrapper.classList.remove('d-none');
+                            walletSelect.setAttribute('required', 'required');
+                        } else {
+                            wrapper.classList.add('d-none');
+                            walletSelect.removeAttribute('required');
+                        }
+                    }
+                </script>
+            <% }); %>
+        <% } else { %>
+            <div class="col-12">
+                <div class="glass-card text-center py-5">
+                    <i class="bi bi-list-task text-muted" style="font-size: 3.5rem;"></i>
+                    <h5 class="mt-3 text-light">Görev Bulunmamaktadır</h5>
+                    <p class="text-muted">Personellerinize saha çalışmalarını atamak için yeni bir görev kaydı oluşturabilirsiniz.</p>
+                </div>
+            </div>
+        <% } %>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD TASK MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addTaskModal" tabindex="-1" aria-labelledby="addTaskModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light" id="addTaskModalLabel">Yeni Görev Tanımla</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/gorevler" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Title -->
+                    <div class="mb-3">
+                        <label for="task_title" class="form-label small fw-semibold text-muted-custom">Görev Başlığı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="task_title" name="title" required placeholder="Örn: Yetim ailesi ziyaret raporunun hazırlanması">
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label for="task_desc" class="form-label small fw-semibold text-muted-custom">Açıklama</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="task_desc" name="description" rows="3" placeholder="Görevin ayrıntılı kapsamı, iş adımları..."></textarea>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Project -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="project_id" class="form-label small fw-semibold text-muted-custom">İlişkili Proje / Kampanya</label>
+                                <select class="form-select bg-dark border-secondary text-light" id="project_id" name="project_id">
+                                    <option value="">-- Genel Faaliyet --</option>
+                                    <% projects.forEach(function(p) { %>
+                                        <option value="<%= p.id %>"><%= p.name %></option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Employee -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="assigned_to" class="form-label small fw-semibold text-muted-custom">Görevlendirilecek Personel *</label>
+                                <select class="form-select bg-dark border-secondary text-light" id="assigned_to" name="assigned_to" required>
+                                    <option value="">-- Personel Seçin --</option>
+                                    <% employees.forEach(function(e) { %>
+                                        <option value="<%= e.id %>"><%= e.employee_name %> (<%= e.position %>)</option>
+                                    <% }); %>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Priority -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="task_priority" class="form-label small fw-semibold text-muted-custom">Öncelik Derecesi</label>
+                                <select class="form-select bg-dark border-secondary text-light" id="task_priority" name="priority">
+                                    <option value="dusuk">Düşük</option>
+                                    <option value="normal" selected>Normal</option>
+                                    <option value="yuksek">Yüksek</option>
+                                    <option value="acil">Acil</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Due Date -->
+                        <div class="col-sm-6">
+                            <div class="mb-3">
+                                <label for="due_date" class="form-label small fw-semibold text-muted-custom">Son Teslim Tarihi</label>
+                                <input type="date" class="form-control bg-dark border-secondary text-light" id="due_date" name="due_date" value="<%= new Date(Date.now() + 86400000 * 3).toISOString().substring(0, 10) %>">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

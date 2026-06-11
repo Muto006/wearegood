@@ -1,0 +1,174 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header mb-4">
+        <h1>İşlem Geçmişi</h1>
+        <p class="page-subtitle">Vakıf bünyesinde gerçekleşen tüm gelir, gider ve virman hareketlerinin listesi.</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         FILTER PANEL
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card mb-4" style="animation-delay: 0.1s;">
+        <h5 class="fw-bold text-light mb-3"><i class="bi bi-funnel text-primary me-2"></i>Filtreleme Seçenekleri</h5>
+        <form action="/finans/islemler" method="GET">
+            <div class="row g-3">
+                <!-- Tarih Başlangıç -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="start_date" class="form-label small text-muted-custom">Başlangıç Tarihi</label>
+                    <input type="date" class="form-control bg-dark border-secondary text-light" id="start_date" name="start_date" value="<%= filters.start_date || '' %>">
+                </div>
+
+                <!-- Tarih Bitiş -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="end_date" class="form-label small text-muted-custom">Bitiş Tarihi</label>
+                    <input type="date" class="form-control bg-dark border-secondary text-light" id="end_date" name="end_date" value="<%= filters.end_date || '' %>">
+                </div>
+
+                <!-- İşlem Yönü -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="direction" class="form-label small text-muted-custom">İşlem Yönü</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="direction" name="direction">
+                        <option value="">-- Tüm Yönler --</option>
+                        <option value="gelir" <%= filters.direction === 'gelir' ? 'selected' : '' %>>Gelir</option>
+                        <option value="gider" <%= filters.direction === 'gider' ? 'selected' : '' %>>Gider</option>
+                        <option value="virman_giden" <%= filters.direction === 'virman_giden' ? 'selected' : '' %>>Virman (Giden)</option>
+                        <option value="virman_gelen" <%= filters.direction === 'virman_gelen' ? 'selected' : '' %>>Virman (Gelen)</option>
+                    </select>
+                </div>
+
+                <!-- Cüzdan/Kasa -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="wallet_id" class="form-label small text-muted-custom">Cüzdan / Kasa</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="wallet_id" name="wallet_id">
+                        <option value="">-- Tüm Kasalar --</option>
+                        <% wallets.forEach(function(w) { %>
+                            <option value="<%= w.id %>" <%= filters.wallet_id == w.id ? 'selected' : '' %>><%= w.group_name %> - <%= w.currency %></option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <!-- Cari Kart -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="contact_id" class="form-label small text-muted-custom">İlgili Cari Kart</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="contact_id" name="contact_id">
+                        <option value="">-- Tüm Cariler --</option>
+                        <% contacts.forEach(function(c) { %>
+                            <option value="<%= c.id %>" <%= filters.contact_id == c.id ? 'selected' : '' %>><%= c.name %></option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <!-- Proje -->
+                <div class="col-xl-2 col-md-4 col-sm-6">
+                    <label for="project_id" class="form-label small text-muted-custom">İlgili Proje</label>
+                    <select class="form-select bg-dark border-secondary text-light" id="project_id" name="project_id">
+                        <option value="">-- Tüm Projeler --</option>
+                        <% projects.forEach(function(p) { %>
+                            <option value="<%= p.id %>" <%= filters.project_id == p.id ? 'selected' : '' %>><%= p.name %></option>
+                        <% }); %>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filtre Butonları -->
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="/finans/islemler" class="btn btn-outline-secondary px-3">
+                    <i class="bi bi-x-circle me-1"></i>Filtreleri Temizle
+                </a>
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-funnel-fill me-1"></i>Filtrele
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         TRANSACTION HISTORY TABLE
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card" style="animation-delay: 0.2s;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-light mb-0"><i class="bi bi-list-columns-reverse text-primary me-2"></i>İşlem Listesi</h5>
+            <span class="text-muted small">Maksimum son 500 kayıt gösterilmektedir.</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Kasa Grubu</th>
+                        <th>Döviz</th>
+                        <th>Yön</th>
+                        <th>Kategori</th>
+                        <th>Cari Kart</th>
+                        <th>Proje</th>
+                        <th class="text-end">Tutar</th>
+                        <th>Fiş No</th>
+                        <th>Açıklama</th>
+                        <th>Yapan</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (transactions && transactions.length > 0) { %>
+                        <% transactions.forEach(function(txn) { %>
+                            <tr>
+                                <td class="text-nowrap"><%= formatDate(txn.transaction_date) %></td>
+                                <td class="fw-semibold text-light text-nowrap"><%= txn.group_name %></td>
+                                <td><%= txn.currency %></td>
+                                <td>
+                                    <% if (txn.direction === 'gelir') { %>
+                                        <span class="badge direction-badge-gelir">Gelir</span>
+                                    <% } else if (txn.direction === 'gider') { %>
+                                        <span class="badge direction-badge-gider">Gider</span>
+                                    <% } else if (txn.direction === 'virman_giden') { %>
+                                        <span class="badge bg-warning text-dark">Virman (Giden)</span>
+                                    <% } else if (txn.direction === 'virman_gelen') { %>
+                                        <span class="badge bg-info text-dark">Virman (Gelen)</span>
+                                    <% } %>
+                                </td>
+                                <td class="text-nowrap text-light"><%= txn.type_name || (txn.direction.startsWith('virman') ? 'Virman Transfer' : 'Diğer') %></td>
+                                <td class="text-nowrap"><%= txn.contact_name || '—' %></td>
+                                <td class="text-nowrap text-info"><%= txn.project_name || '—' %></td>
+                                <td class="text-end fw-semibold text-nowrap 
+                                    <%= txn.direction === 'gelir' || txn.direction === 'virman_gelen' ? 'text-success' : 'text-danger' %>">
+                                    <%= txn.direction === 'gelir' || txn.direction === 'virman_gelen' ? '+' : '-' %>
+                                    <%= formatMoney(txn.amount, txn.currency) %>
+                                </td>
+                                <td><%= txn.receipt_no || '—' %></td>
+                                <td class="text-truncate" style="max-width: 150px;" title="<%= txn.description %>">
+                                    <%= txn.description || '' %>
+                                </td>
+                                <td class="text-muted"><%= txn.user_name || 'Sistem' %></td>
+                                <td class="text-center">
+                                    <% if (txn.is_locked === 1) { %>
+                                        <i class="bi bi-lock-fill text-muted" data-bs-toggle="tooltip" title="Kilitli İşlem"></i>
+                                    <% } else { %>
+                                        <form action="/finans/islemler/<%= txn.id %>/iptal" method="POST" onsubmit="return confirm('Bu işlemi iptal etmek istediğinizden emin misiniz? Bakiye geri yüklenecektir.');" style="display:inline;">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;">
+                                                <i class="bi bi-trash"></i> İptal
+                                            </button>
+                                        </form>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="12" class="text-center py-4 text-muted">
+                                Arama kriterlerine uygun işlem kaydı bulunamadı.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<%- include('../partials/footer') %>

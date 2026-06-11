@@ -1,0 +1,32 @@
+# Dependency directory
+node_modules/
+
+# Environment variables
+.env
+
+# SQLite files (including temporary WAL and SHM files)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Log files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Backup directory
+data/backups/
+
+# ZIP and compressed files (e.g. the backup zip)
+*.zip
+*.tar.gz
+*.tgz
+
+# OS files
+.DS_Store
+Thumbs.db

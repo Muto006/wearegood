@@ -1,0 +1,364 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header">
+        <h1>Gösterge Paneli</h1>
+        <p class="page-subtitle">
+            Hoş geldiniz, <strong><%= typeof user !== 'undefined' && user ? user.fullName : 'Kullanıcı' %></strong> —
+            <%
+                const now = new Date();
+                const gunler = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+                const aylar = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+                const tarih = now.getDate() + ' ' + aylar[now.getMonth()] + ' ' + now.getFullYear() + ', ' + gunler[now.getDay()];
+            %>
+            <%= tarih %>
+        </p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         KPI CARDS
+         ══════════════════════════════════════════════ -->
+    <div class="row g-3 mb-4">
+
+        <!-- Aktif Projeler -->
+        <div class="col-xl-3 col-md-6">
+            <div class="kpi-card kpi-gradient-1">
+                <div class="kpi-icon"><i class="bi bi-folder-check"></i></div>
+                <div class="kpi-value" data-counter="<%= typeof activeProjects !== 'undefined' ? activeProjects : 0 %>">0</div>
+                <div class="kpi-label">Aktif Projeler</div>
+            </div>
+        </div>
+
+        <!-- Maaşlı Personel -->
+        <div class="col-xl-3 col-md-6">
+            <div class="kpi-card kpi-gradient-2">
+                <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+                <div class="kpi-value" data-counter="<%= typeof salariedStaff !== 'undefined' ? salariedStaff : 0 %>">0</div>
+                <div class="kpi-label">Maaşlı Personel</div>
+            </div>
+        </div>
+
+        <!-- Yardım Bekleyen -->
+        <div class="col-xl-3 col-md-6">
+            <div class="kpi-card kpi-gradient-3">
+                <div class="kpi-icon"><i class="bi bi-heart-pulse"></i></div>
+                <div class="kpi-value" data-counter="<%= typeof pendingAid !== 'undefined' ? pendingAid : 0 %>">0</div>
+                <div class="kpi-label">Yardım Bekleyen</div>
+            </div>
+        </div>
+
+        <!-- Toplam Bakiye -->
+        <div class="col-xl-3 col-md-6">
+            <div class="kpi-card kpi-gradient-4">
+                <div class="kpi-icon"><i class="bi bi-wallet2"></i></div>
+                <div class="kpi-value">
+                    <%
+                        let totalBalance = 0;
+                        if (typeof accounts !== 'undefined' && Array.isArray(accounts)) {
+                            accounts.forEach(function(a) {
+                                if (a.currency === 'TRY') totalBalance += (a.balance || 0);
+                            });
+                        }
+                        const formattedBalance = totalBalance.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    %>
+                    ₺ <%= formattedBalance %>
+                </div>
+                <div class="kpi-label">Toplam Bakiye (₺)</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         CHARTS ROW
+         ══════════════════════════════════════════════ -->
+    <div class="row g-3 mb-4">
+
+        <!-- Proje Bütçe Durumu -->
+        <div class="col-lg-7">
+            <div class="chart-container" style="animation-delay: 0.2s;">
+                <div class="chart-title"><i class="bi bi-bar-chart me-2"></i>Proje Bütçe Durumu</div>
+                <div style="position: relative; height: 260px; width: 100%;">
+                    <canvas id="projectBudgetChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kampanya İlerlemeleri -->
+        <div class="col-lg-5">
+            <div class="chart-container" style="animation-delay: 0.3s;">
+                <div class="chart-title"><i class="bi bi-pie-chart me-2"></i>Kampanya İlerlemeleri</div>
+                <div style="position: relative; height: 260px; width: 100%;">
+                    <canvas id="campaignChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         SMART ALARM PANEL
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card mb-4" style="animation-delay: 0.35s;">
+
+        <div class="alarm-panel-title mb-3">
+            🔔 Akıllı Alarmlar — Dikkat Gerekenler
+            <% const alarmCount = (typeof alarms !== 'undefined' && Array.isArray(alarms)) ? alarms.length : 0; %>
+            <% if (alarmCount > 0) { %>
+                <span class="alarm-count-badge"><%= alarmCount %></span>
+            <% } %>
+        </div>
+
+        <% if (alarmCount > 0) { %>
+            <% alarms.forEach(function(alarm) { %>
+                <div class="alarm-card alarm-<%= alarm.type || 'info' %>">
+                    <div class="alarm-icon">
+                        <i class="bi bi-<%= alarm.icon || 'info-circle' %>"></i>
+                    </div>
+                    <div>
+                        <div class="alarm-title"><%= alarm.title %></div>
+                        <div class="alarm-detail"><%= alarm.detail %></div>
+                    </div>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <div class="no-alarms">
+                <i class="bi bi-check-circle"></i>
+                <p>Şu an dikkat gerektiren bir durum bulunmamaktadır.</p>
+            </div>
+        <% } %>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         RECENT TRANSACTIONS TABLE
+         ══════════════════════════════════════════════ -->
+    <% if (typeof recentTransactions !== 'undefined' && recentTransactions.length > 0) { %>
+    <div class="glass-card" style="animation-delay: 0.45s;">
+
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="mb-0 fw-bold"><i class="bi bi-receipt-cutoff me-2"></i>Son İşlemler</h6>
+            <a href="/finans/islemler" class="btn btn-sm btn-outline-light">Tümünü Gör</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Tür</th>
+                        <th>Cari</th>
+                        <th class="text-end">Tutar</th>
+                        <th>Açıklama</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% recentTransactions.forEach(function(txn) { %>
+                    <tr>
+                        <td>
+                            <%
+                                const txDate = new Date(txn.date);
+                                const txFormatted = txDate.toLocaleDateString('tr-TR');
+                            %>
+                            <%= txFormatted %>
+                        </td>
+                        <td>
+                            <% if (txn.direction === 'gelir') { %>
+                                <span class="badge direction-badge-gelir">Gelir</span>
+                            <% } else { %>
+                                <span class="badge direction-badge-gider">Gider</span>
+                            <% } %>
+                        </td>
+                        <td><%= txn.contactName || '—' %></td>
+                        <td class="text-end fw-semibold">
+                            <% const sym = {'TRY':'₺','USD':'$','EUR':'€','GBP':'£'}; %>
+                            <%= sym[txn.currency] || txn.currency %> <%= Number(txn.amount).toLocaleString('tr-TR', {minimumFractionDigits:2}) %>
+                        </td>
+                        <td class="text-truncate" style="max-width:200px;"><%= txn.description || '' %></td>
+                    </tr>
+                    <% }); %>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+    <% } %>
+
+</main>
+
+<%- include('../partials/footer') %>
+
+<!-- ══════════════════════════════════════════════
+     DASHBOARD CHARTS INITIALIZATION
+     ══════════════════════════════════════════════ -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ── Chart.js global defaults for dark theme ──
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.04)';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+
+    // ── Project Budget Chart ──
+    const projectCtx = document.getElementById('projectBudgetChart');
+    if (projectCtx) {
+        <%
+            let projectLabels = [];
+            let projectBudgets = [];
+            let projectSpents = [];
+            if (typeof projects !== 'undefined' && Array.isArray(projects)) {
+                projects.forEach(function(p) {
+                    if (p.status === 'active' || p.status === 'aktif') {
+                        projectLabels.push(p.name || p.title || 'Proje');
+                        projectBudgets.push(p.budget || 0);
+                        projectSpents.push(p.spent || 0);
+                    }
+                });
+            }
+            // Provide defaults if empty
+            if (projectLabels.length === 0) {
+                projectLabels = ['Proje verisi yok'];
+                projectBudgets = [0];
+                projectSpents = [0];
+            }
+        %>
+        new Chart(projectCtx, {
+            type: 'bar',
+            data: {
+                labels: <%- JSON.stringify(projectLabels) %>,
+                datasets: [
+                    {
+                        label: 'Bütçe',
+                        data: <%- JSON.stringify(projectBudgets) %>,
+                        backgroundColor: 'rgba(99, 102, 241, 0.6)',
+                        borderColor: '#6366f1',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.5
+                    },
+                    {
+                        label: 'Harcanan',
+                        data: <%- JSON.stringify(projectSpents) %>,
+                        backgroundColor: 'rgba(139, 92, 246, 0.6)',
+                        borderColor: '#8b5cf6',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.5
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 21, 53, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#94a3b8',
+                        borderColor: 'rgba(99,102,241,0.2)',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ctx.dataset.label + ': ₺ ' + ctx.parsed.x.toLocaleString('tr-TR');
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255,255,255,0.03)' },
+                        ticks: {
+                            callback: function(v) { return '₺' + (v / 1000).toFixed(0) + 'K'; },
+                            font: { size: 11 }
+                        }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { font: { size: 12 } }
+                    }
+                }
+            }
+        });
+    }
+
+    // ── Campaign Chart ──
+    const campaignCtx = document.getElementById('campaignChart');
+    if (campaignCtx) {
+        <%
+            let campLabels = [];
+            let campCollected = [];
+            let campRemaining = [];
+            let campColors = ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444'];
+            let campBgColors = [];
+            if (typeof campaigns !== 'undefined' && Array.isArray(campaigns)) {
+                campaigns.forEach(function(c, i) {
+                    campLabels.push(c.title || c.name || 'Kampanya');
+                    const collected = c.collectedAmount || 0;
+                    const target = c.targetAmount || 1;
+                    campCollected.push(collected);
+                    campRemaining.push(Math.max(0, target - collected));
+                    campBgColors.push(campColors[i % campColors.length]);
+                });
+            }
+            if (campLabels.length === 0) {
+                campLabels = ['Kampanya verisi yok'];
+                campCollected = [0];
+                campRemaining = [1];
+                campBgColors = ['#6366f1'];
+            }
+        %>
+        new Chart(campaignCtx, {
+            type: 'doughnut',
+            data: {
+                labels: <%- JSON.stringify(campLabels) %>,
+                datasets: [{
+                    label: 'Toplanan',
+                    data: <%- JSON.stringify(campCollected) %>,
+                    backgroundColor: <%- JSON.stringify(campBgColors) %>,
+                    borderColor: 'rgba(10, 14, 39, 0.8)',
+                    borderWidth: 3,
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, pointStyle: 'circle', padding: 14, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 21, 53, 0.95)',
+                        titleColor: '#e2e8f0',
+                        bodyColor: '#94a3b8',
+                        borderColor: 'rgba(99,102,241,0.2)',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ctx.label + ': ₺ ' + ctx.parsed.toLocaleString('tr-TR');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>

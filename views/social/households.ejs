@@ -1,0 +1,170 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Sosyal İnceleme Haneleri</h1>
+            <p class="page-subtitle">Yardım başvurusunda bulunan ailelerin sosyal inceleme dosyaları, hanehalkı durumları ve gelir-gider dengeleri.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addHouseholdModal">
+            <i class="bi bi-house-add me-2"></i>Yeni Hane İncelemesi Başlat
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         HOUSEHOLDS GRID / LIST
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card" style="animation-delay: 0.1s;">
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Hane Temsilcisi (Cari)</th>
+                        <th class="text-center">Üye Sayısı</th>
+                        <th>Aylık Gelir</th>
+                        <th>Aylık Gider</th>
+                        <th>Kira Gideri</th>
+                        <th>İnceleme Tarihi</th>
+                        <th>İnceleyen Görevli</th>
+                        <th>Adres</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (households && households.length > 0) { %>
+                        <% households.forEach(function(h) { %>
+                            <tr>
+                                <td class="fw-bold text-light text-nowrap">
+                                    <a href="/sosyal/haneler/<%= h.id %>" class="text-light text-decoration-none">
+                                        <i class="bi bi-house-heart-fill text-primary me-2"></i>
+                                        <%= h.contact_name %>
+                                    </a>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info text-dark fw-bold"><%= h.member_count %> Üye</span>
+                                </td>
+                                <td class="text-success fw-semibold"><%= formatMoney(h.monthly_income, 'TRY') %></td>
+                                <td class="text-danger fw-semibold"><%= formatMoney(h.monthly_expense, 'TRY') %></td>
+                                <td><%= formatMoney(h.rent_expense, 'TRY') %></td>
+                                <td><%= h.survey_date ? formatDate(h.survey_date) : '—' %></td>
+                                <td class="text-muted"><%= h.surveyor_name || 'Atanmamış' %></td>
+                                <td class="text-truncate" style="max-width: 180px;" title="<%= h.address %>">
+                                    <%= h.address || '—' %>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a href="/sosyal/haneler/<%= h.id %>" class="btn btn-sm btn-outline-light py-0 px-2 me-1" style="font-size: 12px;">
+                                        <i class="bi bi-search"></i> Dosyayı İncele
+                                    </a>
+                                    <form action="/sosyal/haneler/<%= h.id %>/sil" method="POST" onsubmit="return confirm('Bu haneyi, kayıtlı tüm üyelerini ve yardım taleplerini kalıcı olarak silmek istediğinizden emin misiniz?')" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 12px;" title="Dosyayı Sil">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                Sosyal incelemesi yapılmış herhangi bir hane kaydı bulunmamaktadır.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD HOUSEHOLD MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addHouseholdModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Yeni Hane Sosyal İncelemesi Başlat</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/sosyal/haneler" method="POST">
+                <div class="modal-body text-light">
+                    <!-- Hane Temsilcisi Seçimi -->
+                    <div class="mb-3">
+                        <label for="contact_id" class="form-label small fw-semibold text-muted-custom">Hane Temsilcisi (Cari Kart) *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="contact_id" name="contact_id" required>
+                            <option value="">-- Hane Başı Cari Kartını Seçin --</option>
+                            <% contacts.forEach(function(c) { %>
+                                <option value="<%= c.id %>"><%= c.name %></option>
+                            <% }); %>
+                        </select>
+                        <div class="text-muted small mt-1" style="font-size: 11px;">
+                            <i class="bi bi-info-circle"></i> Ailenin başvurusunu yapan kişi adına açılmış cari kart seçilmelidir.
+                        </div>
+                    </div>
+
+                    <!-- Gelir ve Diğer Gelirler -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="monthly_income" class="form-label small fw-semibold text-muted-custom">Aylık Ana Gelir (Maaş vb.)</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="monthly_income" name="monthly_income" step="0.01" value="0.00">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="other_income" class="form-label small fw-semibold text-muted-custom">Diğer Gelirler (Destekler, Emeklilik vb.)</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="other_income" name="other_income" step="0.01" value="0.00">
+                        </div>
+                    </div>
+
+                    <!-- Giderler -->
+                    <div class="row">
+                        <div class="col-md-3 col-6 mb-3">
+                            <label for="monthly_expense" class="form-label small fw-semibold text-muted-custom">Aylık Toplam Gider</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="monthly_expense" name="monthly_expense" step="0.01" value="0.00">
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <label for="rent_expense" class="form-label small fw-semibold text-muted-custom">Kira Gideri</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="rent_expense" name="rent_expense" step="0.01" value="0.00">
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <label for="utility_expense" class="form-label small fw-semibold text-muted-custom">Fatura Gideri</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="utility_expense" name="utility_expense" step="0.01" value="0.00">
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <label for="medical_expense" class="form-label small fw-semibold text-muted-custom">Sağlık/Medikal Gideri</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="medical_expense" name="medical_expense" step="0.01" value="0.00">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- İnceleme Tarihi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="survey_date" class="form-label small fw-semibold text-muted-custom">Sosyal İnceleme Tarihi *</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-light" id="survey_date" name="survey_date" required value="<%= new Date().toISOString().split('T')[0] %>">
+                        </div>
+                    </div>
+
+                    <!-- Adres Bilgisi -->
+                    <div class="mb-3">
+                        <label for="address" class="form-label small fw-semibold text-muted-custom">Açık Adres</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="address" name="address" rows="2" placeholder="Hane ikametgah adresi..."></textarea>
+                    </div>
+
+                    <!-- Gözlem Notları -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label small fw-semibold text-muted-custom">Sosyal İnceleme Gözlem Notları</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="notes" name="notes" rows="3" placeholder="Ev durumu, ailenin muhtaçlık derecesi ve gözlem notları..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Dosyayı Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

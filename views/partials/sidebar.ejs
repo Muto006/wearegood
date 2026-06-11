@@ -1,0 +1,144 @@
+<!-- ══════════════════════════════════════════════
+     MOBILE NAVBAR
+     ══════════════════════════════════════════════ -->
+<nav class="mobile-navbar">
+    <button class="hamburger-btn" id="sidebarToggle" aria-label="Menüyü aç">
+        <i class="bi bi-list"></i>
+    </button>
+    <span class="navbar-brand ms-2 d-flex align-items-center gap-2">
+        <img src="/iyilikteyiz.png" alt="İyilikteyiz Logo" style="width: 24px; height: 24px; object-fit: cover; object-position: left; border-radius: 4px;">
+        <span style="font-weight: 700; color: #fff; font-size: 1.15rem; letter-spacing: -0.3px;">İyilikteyiz</span>
+    </span>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     SIDEBAR OVERLAY
+     ══════════════════════════════════════════════ -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ══════════════════════════════════════════════
+     SIDEBAR
+     ══════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+
+    <!-- ── Logo ── -->
+    <div class="sidebar-logo d-flex align-items-center gap-3" style="padding: 24px 20px; border-bottom: 1px solid var(--border-color); text-align: left;">
+        <img src="/iyilikteyiz.png" alt="İyilikteyiz Logo" style="width: 38px; height: 38px; object-fit: cover; object-position: left; border-radius: 8px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(129, 138, 248, 0.15);">
+        <div class="d-flex flex-column align-items-start justify-content-center">
+            <div style="font-size: 1.35rem; font-weight: 800; color: #ffffff; line-height: 1.1; letter-spacing: -0.5px;">İyilikteyiz</div>
+            <div style="font-size: 0.65rem; color: #818cf8; letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; font-weight: 700;">Vakıf ERP Sistemi</div>
+        </div>
+    </div>
+
+    <!-- ── Menu ── -->
+    <nav class="sidebar-menu">
+
+        <!-- ANA MENÜ -->
+        <div class="sidebar-menu-header" data-target="#menuAna">
+            ANA MENÜ <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuAna">
+            <a href="/" class="sidebar-link"><i class="bi bi-speedometer2"></i> Gösterge Paneli</a>
+        </div>
+
+        <!-- FİNANS -->
+        <div class="sidebar-menu-header" data-target="#menuFinans">
+            FİNANS <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuFinans">
+            <a href="/finans/hesaplar" class="sidebar-link"><i class="bi bi-bank"></i> Hesap Grupları</a>
+            <a href="/finans/islemler" class="sidebar-link"><i class="bi bi-receipt"></i> İşlem Geçmişi</a>
+        </div>
+
+        <!-- CARİ HESAPLAR -->
+        <div class="sidebar-menu-header" data-target="#menuCari">
+            CARİ HESAPLAR <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuCari">
+            <a href="/cariler" class="sidebar-link"><i class="bi bi-person-vcard"></i> Cari Kartları</a>
+        </div>
+
+        <!-- İNSAN KAYNAKLARI -->
+        <div class="sidebar-menu-header" data-target="#menuIK">
+            İNSAN KAYNAKLARI <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuIK">
+            <a href="/ik/personel" class="sidebar-link"><i class="bi bi-people"></i> Personel</a>
+            <a href="/ik/bordro" class="sidebar-link"><i class="bi bi-cash-coin"></i> Bordro</a>
+        </div>
+
+        <!-- SOSYAL YARDIM -->
+        <div class="sidebar-menu-header" data-target="#menuSosyal">
+            SOSYAL YARDIM <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuSosyal">
+            <a href="/sosyal/ihtiyaclar" class="sidebar-link"><i class="bi bi-heart"></i> İhtiyaç Havuzu</a>
+            <a href="/sosyal/haneler" class="sidebar-link"><i class="bi bi-house-heart"></i> Haneler</a>
+            <a href="/sosyal/stok" class="sidebar-link"><i class="bi bi-box-seam"></i> Stok Yönetimi</a>
+        </div>
+
+        <!-- PROJELER -->
+        <div class="sidebar-menu-header" data-target="#menuProjeler">
+            PROJELER <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuProjeler">
+            <a href="/projeler" class="sidebar-link"><i class="bi bi-folder"></i> Projeler</a>
+            <a href="/projeler/kampanyalar" class="sidebar-link"><i class="bi bi-megaphone"></i> Kampanyalar</a>
+            <a href="/burslar" class="sidebar-link"><i class="bi bi-mortarboard"></i> Burslar</a>
+            <a href="/kurban" class="sidebar-link"><i class="bi bi-scissors"></i> Kurban</a>
+        </div>
+
+        <!-- LOJİSTİK -->
+        <div class="sidebar-menu-header" data-target="#menuLojistik">
+            LOJİSTİK <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuLojistik">
+            <a href="/lojistik/araclar" class="sidebar-link"><i class="bi bi-truck"></i> Araçlar</a>
+            <a href="/lojistik/lojmanlar" class="sidebar-link"><i class="bi bi-building"></i> Lojmanlar</a>
+            <a href="/lojistik/misafirhane" class="sidebar-link"><i class="bi bi-door-open"></i> Misafirhane</a>
+            <a href="/varliklar/demirbas" class="sidebar-link"><i class="bi bi-pc-display"></i> Demirbaş</a>
+        </div>
+
+        <!-- YÖNETİM -->
+        <div class="sidebar-menu-header" data-target="#menuYonetim">
+            YÖNETİM <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuYonetim">
+            <a href="/takvim" class="sidebar-link"><i class="bi bi-calendar-event"></i> Takvim</a>
+            <a href="/gorevler" class="sidebar-link"><i class="bi bi-list-task"></i> Görevler</a>
+            <a href="/yayinlar" class="sidebar-link"><i class="bi bi-journal-richtext"></i> Yayınlar</a>
+        </div>
+
+        <!-- SİSTEM -->
+        <div class="sidebar-menu-header" data-target="#menuSistem">
+            SİSTEM <i class="bi bi-chevron-down collapse-icon"></i>
+        </div>
+        <div class="sidebar-menu-section" id="menuSistem">
+            <a href="/raporlar" class="sidebar-link"><i class="bi bi-graph-up"></i> Raporlar</a>
+            <a href="/ayarlar" class="sidebar-link"><i class="bi bi-gear"></i> Ayarlar</a>
+            <a href="/ayarlar/kullanicilar" class="sidebar-link"><i class="bi bi-person-lock"></i> Kullanıcılar</a>
+        </div>
+
+    </nav>
+
+    <!-- ── User Info ── -->
+    <div class="sidebar-user">
+        <div class="sidebar-user-avatar">
+            <%= typeof user !== 'undefined' && user ? user.fullName.charAt(0).toUpperCase() : 'İ' %>
+        </div>
+        <div class="sidebar-user-info">
+            <div class="sidebar-user-name"><%= typeof user !== 'undefined' && user ? user.fullName : 'İyilikteyiz Kullanıcı' %></div>
+            <div class="sidebar-user-role">
+                <% if (typeof user !== 'undefined' && user) { %>
+                    <span class="badge bg-primary"><%= user.role === 'admin' ? 'Yönetici' : user.role === 'moderator' ? 'Moderatör' : 'Kullanıcı' %></span>
+                <% } else { %>
+                    <span class="badge bg-secondary">Kullanıcı</span>
+                <% } %>
+            </div>
+        </div>
+        <a href="/auth/logout" class="sidebar-logout" title="Çıkış Yap">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+
+</aside>

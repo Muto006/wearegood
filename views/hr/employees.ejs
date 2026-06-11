@@ -1,0 +1,203 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>Personel Yönetimi</h1>
+            <p class="page-subtitle">Vakıf bünyesinde görev yapan çalışanların kayıtları, görev tanımları ve özlük dosyaları.</p>
+        </div>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+            <i class="bi bi-plus-circle me-2"></i>Yeni Personel Ekle
+        </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         EMPLOYEES LIST
+         ══════════════════════════════════════════════ -->
+    <div class="glass-card" style="animation-delay: 0.1s;">
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th>Personel Adı</th>
+                        <th>Pozisyon / Unvan</th>
+                        <th>Departman</th>
+                        <th>Aylık Maaş</th>
+                        <th>İşe Başlama</th>
+                        <th>Sözleşme Bitiş</th>
+                        <th>Özlük Dosyası</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (employees && employees.length > 0) { %>
+                        <% employees.forEach(function(emp) { %>
+                            <tr>
+                                <td class="fw-bold text-light text-nowrap">
+                                    <a href="/ik/personel/<%= emp.id %>" class="text-light text-decoration-none">
+                                        <i class="bi bi-person-fill text-muted me-2"></i>
+                                        <%= emp.name %>
+                                    </a>
+                                </td>
+                                <td><%= emp.position %></td>
+                                <td>
+                                    <span class="badge bg-secondary"><%= emp.department_name || 'Genel Birim' %></span>
+                                </td>
+                                <td class="fw-bold text-light">
+                                    <%= formatMoney(emp.monthly_salary, emp.salary_currency) %>
+                                </td>
+                                <td><%= formatDate(emp.start_date) %></td>
+                                <td>
+                                    <% if (emp.contract_end_date) { %>
+                                        <% 
+                                            const daysLeft = Math.ceil((new Date(emp.contract_end_date) - new Date()) / (1000 * 60 * 60 * 24));
+                                        %>
+                                        <span class="<%= daysLeft >= 0 && daysLeft <= 30 ? 'text-warning fw-semibold' : '' %>">
+                                            <%= formatDate(emp.contract_end_date) %>
+                                            <% if (daysLeft >= 0 && daysLeft <= 30) { %>
+                                                <small class="d-block text-warning" style="font-size: 10px;">(<%= daysLeft %> gün kaldı)</small>
+                                            <% } %>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="text-muted">Süresiz</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <% if (emp.file_path) { %>
+                                        <a href="<%= emp.file_path %>" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:11px;">
+                                            <i class="bi bi-file-earmark-pdf"></i> İndir / Gör
+                                        </a>
+                                    <% } else { %>
+                                        <span class="text-muted small">Dosya yok</span>
+                                    <% } %>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a href="/ik/personel/<%= emp.id %>" class="btn btn-sm btn-outline-light me-1 py-0 px-2" style="font-size: 12px;">
+                                        <i class="bi bi-eye"></i> Özlük Detay
+                                    </a>
+                                    <form action="/ik/personel/<%= emp.id %>/sil" method="POST" onsubmit="return confirm('Bu personeli pasife almak istediğinizden emin misiniz?')" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 12px;">
+                                            <i class="bi bi-trash"></i> Sil
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                Sistemde kayıtlı aktif personel bulunmamaktadır.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════════════════════════════════════
+     ADD EMPLOYEE MODAL
+     ══════════════════════════════════════════════ -->
+<div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-light">Yeni Personel Kartı Oluştur</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/ik/personel" method="POST" enctype="multipart/form-data">
+                <div class="modal-body text-light">
+                    <!-- Cari Seçimi -->
+                    <div class="mb-3">
+                        <label for="contact_id" class="form-label small fw-semibold text-muted-custom">Cari Kart Eşleştirme *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="contact_id" name="contact_id" required>
+                            <option value="">-- Personel Olacak Cari Kartı Seçin --</option>
+                            <% contacts.forEach(function(c) { %>
+                                <option value="<%= c.id %>"><%= c.name %></option>
+                            <% }); %>
+                        </select>
+                        <div class="text-muted small mt-1" style="font-size: 11px;">
+                            <i class="bi bi-info-circle"></i> Personel kartı açabilmek için öncelikle o kişi adına bir "Cari Kartı" oluşturulmuş olması gereklidir.
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Pozisyon -->
+                        <div class="col-md-6 mb-3">
+                            <label for="position" class="form-label small fw-semibold text-muted-custom">Pozisyon / Görev Unvanı *</label>
+                            <input type="text" class="form-control bg-dark border-secondary text-light" id="position" name="position" required placeholder="Örn: Saha Koordinatörü, Muhasebe Elemanı">
+                        </div>
+                        
+                        <!-- Departman -->
+                        <div class="col-md-6 mb-3">
+                            <label for="department_id" class="form-label small fw-semibold text-muted-custom">Departman *</label>
+                            <select class="form-select bg-dark border-secondary text-light" id="department_id" name="department_id" required>
+                                <option value="">-- Departman Seçin --</option>
+                                <% departments.forEach(function(d) { %>
+                                    <option value="<%= d.id %>"><%= d.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Aylık Maaş -->
+                        <div class="col-md-6 mb-3">
+                            <label for="monthly_salary" class="form-label small fw-semibold text-muted-custom">Aylık Net Maaş *</label>
+                            <input type="number" class="form-control bg-dark border-secondary text-light" id="monthly_salary" name="monthly_salary" required step="0.01" placeholder="0.00">
+                        </div>
+
+                        <!-- Para Birimi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="salary_currency" class="form-label small fw-semibold text-muted-custom">Maaş Döviz Türü *</label>
+                            <select class="form-select bg-dark border-secondary text-light" id="salary_currency" name="salary_currency" required>
+                                <option value="TRY">TRY (₺)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- İşe Başlama Tarihi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="start_date" class="form-label small fw-semibold text-muted-custom">İşe Başlama Tarihi *</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-light" id="start_date" name="start_date" required value="<%= new Date().toISOString().split('T')[0] %>">
+                        </div>
+
+                        <!-- Sözleşme Bitiş Tarihi -->
+                        <div class="col-md-6 mb-3">
+                            <label for="contract_end_date" class="form-label small fw-semibold text-muted-custom">Sözleşme Bitiş Tarihi (Opsiyonel)</label>
+                            <input type="date" class="form-control bg-dark border-secondary text-light" id="contract_end_date" name="contract_end_date">
+                        </div>
+                    </div>
+
+                    <!-- Dosya Yükleme -->
+                    <div class="mb-3">
+                        <label for="file" class="form-label small fw-semibold text-muted-custom">Özlük Belgesi Yükle (CV / Sözleşme Tarama - PDF/Görsel)</label>
+                        <input class="form-control bg-dark border-secondary text-light" type="file" id="file" name="file">
+                        <div class="text-muted small mt-1" style="font-size: 11px;">Maksimum dosya boyutu: 5MB. PDF, JPG, PNG formatları.</div>
+                    </div>
+
+                    <!-- Açıklama/Notlar -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label small fw-semibold text-muted-custom">Özel Notlar</label>
+                        <textarea class="form-control bg-dark border-secondary text-light" id="notes" name="notes" rows="3" placeholder="Personel hakkında ek özlük notları..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4">Kartı Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

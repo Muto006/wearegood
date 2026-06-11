@@ -1,0 +1,147 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header mb-4">
+        <h1>Kullanıcı Yetkilendirme Paneli</h1>
+        <p class="page-subtitle">Sistem kullanıcılarının rollerini, aktif/pasif durumlarını yönetin ve yeni kullanıcı hesapları oluşturun.</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- ── SOL BLOK: KULLANICI LİSTESİ ── -->
+        <div class="col-lg-8">
+            <div class="glass-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-light mb-0">
+                        <i class="bi bi-people me-2 text-primary"></i>Kullanıcılar
+                    </h5>
+                    <span class="badge bg-primary px-3 py-2"><%= users.length %> Kayıtlı Kullanıcı</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table-dark-custom">
+                        <thead>
+                            <tr>
+                                <th>Kullanıcı Adı / Ad Soyad</th>
+                                <th>E-posta</th>
+                                <th>Rol / Yetki Seviyesi</th>
+                                <th>Durum</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (users && users.length > 0) { %>
+                                <% users.forEach(function(u) { %>
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm me-2 bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-weight: bold;">
+                                                    <%= (u.full_name || u.username).charAt(0).toUpperCase() %>
+                                                </div>
+                                                <div>
+                                                    <span class="text-light fw-bold d-block"><%= u.full_name || 'İsimsiz' %></span>
+                                                    <span class="text-muted small">@<%= u.username %></span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><%= u.email || '-' %></td>
+                                        <td>
+                                            <!-- Rol Değiştirme Formu -->
+                                            <form action="/ayarlar/kullanici/<%= u.id %>/rol" method="POST" class="d-inline">
+                                                <select name="role_id" onchange="this.form.submit()" class="form-select form-select-sm bg-dark border-secondary text-light w-auto d-inline-block">
+                                                    <% roles.forEach(function(role) { %>
+                                                        <option value="<%= role.id %>" <%= u.role_id === role.id ? 'selected' : '' %>>
+                                                            <%= role.display_name %>
+                                                        </option>
+                                                    <% }); %>
+                                                </select>
+                                            </form>
+                                        </td>
+                                        <td>
+                                            <% if (u.is_active === 1) { %>
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Aktif</span>
+                                            <% } else { %>
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Pasif</span>
+                                            <% } %>
+                                        </td>
+                                        <td class="text-end">
+                                            <!-- Durum Güncelleme Formu -->
+                                            <form action="/ayarlar/kullanici/<%= u.id %>/durum" method="POST" class="d-inline">
+                                                <input type="hidden" name="is_active" value="<%= u.is_active === 1 ? 0 : 1 %>">
+                                                <% if (u.is_active === 1) { %>
+                                                    <button type="submit" class="btn btn-outline-warning btn-sm" title="Pasif Yap">
+                                                        <i class="bi bi-slash-circle me-1"></i>Pasifleştir
+                                                    </button>
+                                                <% } else { %>
+                                                    <button type="submit" class="btn btn-outline-success btn-sm" title="Aktif Yap">
+                                                        <i class="bi bi-check-circle me-1"></i>Aktifleştir
+                                                    </button>
+                                                <% } %>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="bi bi-people text-muted" style="font-size: 3rem; display: block; margin-bottom: 12px;"></i>
+                                        Sistemde kayıtlı kullanıcı bulunamadı.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── SAĞ BLOK: YENİ KULLANICI EKLE ── -->
+        <div class="col-lg-4">
+            <div class="glass-card">
+                <h5 class="fw-bold text-light mb-3">
+                    <i class="bi bi-person-plus me-2 text-success"></i>Yeni Kullanıcı Hesabı
+                </h5>
+                <form action="/ayarlar/kullanici" method="POST">
+                    <div class="mb-3">
+                        <label for="username" class="form-label small fw-semibold text-muted-custom">Kullanıcı Adı *</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="username" name="username" required placeholder="Örn: ahmet_iyilik">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label small fw-semibold text-muted-custom">Ad Soyad</label>
+                        <input type="text" class="form-control bg-dark border-secondary text-light" id="full_name" name="full_name" placeholder="Örn: Ahmet Yılmaz">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label small fw-semibold text-muted-custom">E-posta Adresi</label>
+                        <input type="email" class="form-control bg-dark border-secondary text-light" id="email" name="email" placeholder="ahmet@iyilikteyiz.org">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label small fw-semibold text-muted-custom">Giriş Şifresi *</label>
+                        <input type="password" class="form-control bg-dark border-secondary text-light" id="password" name="password" required placeholder="En az 6 karakter">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="role_id" class="form-label small fw-semibold text-muted-custom">Rol Yetki Seviyesi *</label>
+                        <select class="form-select bg-dark border-secondary text-light" id="role_id" name="role_id" required>
+                            <option value="">Seçiniz...</option>
+                            <% roles.forEach(function(role) { %>
+                                <option value="<%= role.id %>"><%= role.display_name %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-2">
+                        <i class="bi bi-plus-lg me-1"></i>Kullanıcı Hesabı Oluştur
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,81 @@
+<%- include('../partials/header') %>
+<%- include('../partials/sidebar') %>
+
+<main class="main-content">
+    <!-- ══════════════════════════════════════════════
+         PAGE HEADER
+         ══════════════════════════════════════════════ -->
+    <div class="page-header mb-4">
+        <h1>Aktif Bağış Kampanyaları</h1>
+        <p class="page-subtitle">Şartlı bağış toplanan aktif projeler ve hedefe ulaşma durumları.</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════
+         CAMPAIGNS GRID
+         ══════════════════════════════════════════════ -->
+    <div class="row g-4">
+        <% if (campaigns && campaigns.length > 0) { %>
+            <% campaigns.forEach(function(campaign, index) { %>
+                <div class="col-xl-4 col-md-6">
+                    <div class="glass-card h-100 d-flex flex-column" style="animation-delay: <%= index * 0.05 %>s;">
+                        <!-- Header / Status -->
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-primary text-uppercase py-2 px-3">
+                                <i class="bi bi-megaphone-fill me-1"></i>Kampanya
+                            </span>
+                            <%- helpers.statusBadge(campaign.status) %>
+                        </div>
+
+                        <!-- Name & Description -->
+                        <h4 class="fw-bold text-light mb-2"><%= campaign.name %></h4>
+                        <p class="text-muted small mb-4 flex-grow-1"><%= campaign.description || 'Kampanya açıklaması belirtilmemiş.' %></p>
+
+                        <!-- Goal Progress Card -->
+                        <div class="p-3 bg-white-5 rounded-3 mb-4">
+                            <% 
+                                let percent = campaign.campaign_target > 0 ? Math.min(100, Math.round((campaign.collected_amount / campaign.campaign_target) * 100)) : 0; 
+                            %>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small text-muted-custom">Hedef İlerlemesi:</span>
+                                <span class="badge bg-success-subtle text-success fw-bold">%<%= percent %></span>
+                            </div>
+                            
+                            <div class="progress bg-dark-custom mb-3" style="height: 8px;">
+                                <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar" style="width: <%= percent %>%" aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+
+                            <div class="row g-2 text-light small text-center">
+                                <div class="col-6 border-end border-secondary-subtle">
+                                    <div class="text-muted small">Toplanan Bağış</div>
+                                    <div class="fw-bold mt-1"><%= helpers.formatMoney(campaign.collected_amount || 0, campaign.currency) %></div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small">Kampanya Hedefi</div>
+                                    <div class="fw-bold mt-1"><%= helpers.formatMoney(campaign.campaign_target, campaign.currency) %></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dates and details link -->
+                        <div class="d-flex justify-content-between align-items-center text-muted small mt-auto border-top border-secondary-subtle pt-3">
+                            <span>Son Gün: <strong><%= helpers.formatDate(campaign.end_date) %></strong></span>
+                            <a href="/projeler/<%= campaign.id %>" class="btn btn-primary btn-sm px-3">
+                                <i class="bi bi-chevron-right me-1"></i>Detay
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <div class="col-12">
+                <div class="glass-card text-center py-5">
+                    <i class="bi bi-megaphone text-muted" style="font-size: 3.5rem;"></i>
+                    <h5 class="mt-3 text-light">Aktif Kampanya Bulunmamaktadır</h5>
+                    <p class="text-muted">Proje ekleme ekranından bir projeyi "Kampanya" olarak işaretleyerek hemen bağış toplamaya başlayabilirsiniz.</p>
+                </div>
+            </div>
+        <% } %>
+    </div>
+</main>
+
+<%- include('../partials/footer') %>
